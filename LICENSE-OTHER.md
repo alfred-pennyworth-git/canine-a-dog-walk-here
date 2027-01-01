@@ -9,7 +9,7 @@ These parts are **not** under that licence:
 
 | Files | Licence |
 |---|---|
-| `art/`, `icon-*.png`, `icon.svg` (the dog icon and portrait) | All rights reserved. Copies of the app must use their own icon. |
+| `art/`, `icon-*.png`, `icon.svg`, `og-image.png` (the dog icon, portrait and link preview picture) | All rights reserved. Copies of the app must use their own icon. |
 | `data/places.json` (places, facilities, boundaries) | Contains data © OpenStreetMap contributors, under the Open Database License 1.0 (<https://opendatacommons.org/licenses/odbl/1-0/>). The rules and notes added to it are offered under the same licence. |
 | `data/map-*.pmtiles` (the map) | © OpenStreetMap contributors (ODbL 1.0), built with Protomaps (<https://protomaps.com>). |
 | `data/tides.json` (tide predictions) | © Commonwealth of Australia, Bureau of Meteorology, used under the Bureau's conditions of use (<https://www.bom.gov.au/oceanography/projects/ntc/vic_tide_tables.shtml>). Not covered by this repository's licence. |

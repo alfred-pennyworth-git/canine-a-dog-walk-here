@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).parent
 FILES = ['index.html', 'style.css', 'rules.js', 'app.js', 'sw.js', 'manifest.webmanifest',
-         'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'data/places.json', 'data/tides.json',
+         'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'og-image.png', 'data/places.json', 'data/tides.json',
          'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css',
          'vendor/leaflet-maplibre-gl.js', 'vendor/nunito-latin-wght-normal.woff2',
          'data/map-20261230.pmtiles', 'vendor/pmtiles.js', 'vendor/basemaps.js',

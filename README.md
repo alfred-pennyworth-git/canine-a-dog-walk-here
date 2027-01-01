@@ -72,6 +72,7 @@ Checked with axe-core 4.14 (WCAG 2.1 AA): no violations in the list or place vie
 `VERSION` and `RELEASED` in app.js show on the About page. For each release, bump them and `CACHE` in
 sw.js (`dogwalk-<version>`) together; `bundle.py` refuses to build if they differ. 0.x = trial, 1.0 = public launch.
 
+- 0.16.10, 2 Jan 2027: link preview picture and text for Facebook and other sites (og-image.png, 1200×630). After an update, a one-off "Updated to version …" note says what is new (WHATSNEW in app.js; first visits see nothing). The wavy line under the header is now a solid line.
 - 0.16.9, 2 Jan 2027: About has an Install the app section with Android and iPhone steps, plus the one-tap Install app button where the browser allows it.
 - 0.16.8, 2 Jan 2027: Install app button on phones and computers whose browser allows it (Chrome, Edge, Samsung Internet). iPhone keeps the Share instructions.
 - 0.16.7, 1 Jan 2027: Access page phone numbers line up, one per line with the town beside each.

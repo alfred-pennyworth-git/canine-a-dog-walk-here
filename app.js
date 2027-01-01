@@ -1050,7 +1050,9 @@
       '<a href="https://www.visitbasscoast.com.au/plan-your-trip/accessible-bass-coast" target="_blank" rel="noopener">Accessible Bass Coast</a>. Phone to check before you go: equipment is shared.</p>';
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
-  const VERSION = '0.16.9', RELEASED = '2027-01-02';
+  // WHATSNEW is shown once, in the "Updated" note, to people who had an older version. Leave it '' for no note.
+  const VERSION = '0.16.10', RELEASED = '2027-01-02';
+  const WHATSNEW = 'An Install app button, install steps in About, tidier phone numbers on the Access page, and a plain line under the header.';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
     `&body=${encodeURIComponent(`What's wrong (what does the sign say?):\n\n\nPlace: ${p ? p.name + ' (' + p.id + ')' : ''}\nLink: ${location.href}`)}`;
@@ -1420,6 +1422,15 @@
   $('install-hide').onclick = () => { $('install').hidden = true; store.set('installHidden', '1'); };
   $('install-go').onclick = doInstall;
   installReady = true;
+  // ---- "Updated" note: once, for people who had an older version (not on a first visit)
+  // Versions before 0.16.10 kept no seenVersion; a page already run by the offline worker means a returning visitor.
+  const seen = store.get('seenVersion') || (navigator.serviceWorker?.controller ? 'older' : null);
+  if (seen && seen !== VERSION && WHATSNEW) {
+    $('updated-text').textContent = `Updated to version ${VERSION}. ${WHATSNEW}`;
+    $('updated-hide').onclick = () => { $('updated').hidden = true; };
+    $('updated').hidden = false;
+  }
+  store.set('seenVersion', VERSION);
   showInstall();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn(e));
 
