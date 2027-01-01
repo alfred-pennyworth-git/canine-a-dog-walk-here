@@ -278,6 +278,13 @@
       last.insertAdjacentHTML('afterend', `<div class="parts" role="group" aria-label="Parts of Phillip Island">` +
         PARTS.map(t => btn(t, t[0] === town)).join('') + '</div>');
     }
+    // A button left alone on its line stays its own size, centred, instead of stretching across.
+    for (const box of [$('towns'), $('towns').querySelector('.parts')]) {
+      if (!box) continue;
+      const bs = [...box.children].filter(b => b.tagName === 'BUTTON'), lines = new Map();
+      for (const b of bs) lines.set(b.offsetTop, [...(lines.get(b.offsetTop) || []), b]);
+      if (lines.size > 1) for (const l of lines.values()) if (l.length === 1) l[0].classList.add('solo');
+    }
     $('towns').setAttribute('aria-label', sel ? `Towns. Zoomed in on ${sel}.` : 'Zoom to a town');
   }
   function pickTown(k, animate = true) {
@@ -873,7 +880,7 @@
       '<a href="https://www.visitbasscoast.com.au/plan-your-trip/accessible-bass-coast" target="_blank" rel="noopener">Accessible Bass Coast</a>. Phone to check before you go: equipment is shared.</p>';
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
-  const VERSION = '0.12.1', RELEASED = '2027-01-01';
+  const VERSION = '0.12.2', RELEASED = '2027-01-01';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
     `&body=${encodeURIComponent(`What's wrong (what does the sign say?):\n\n\nPlace: ${p ? p.name + ' (' + p.id + ')' : ''}\nLink: ${location.href}`)}`;
