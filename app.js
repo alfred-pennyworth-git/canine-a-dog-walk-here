@@ -252,7 +252,7 @@
     ['ventnor', 'Ventnor', [[-38.505, 145.14], [-38.445, 145.225]]],
     ['rhyll', 'Rhyll', [[-38.50, 145.28], [-38.455, 145.32]]],
     ['newhaven', 'Newhaven', [[-38.525, 145.34], [-38.50, 145.37]]],
-    ['woolamai', 'Cape Woolamai', [[-38.563, 145.274], [-38.497, 145.391]]], // set from James's view: Surf Beach to San Remo
+    ['woolamai', 'Cape Woolamai', [[-38.563, 145.274], [-38.497, 145.391]]], // set by eye: Surf Beach to San Remo
     ['smiths', 'Smiths Beach', [[-38.515, 145.235], [-38.495, 145.27]]],
     ['surf', 'Surf Beach & Sunderland Bay', [[-38.53, 145.275], [-38.505, 145.325]]],
   ];

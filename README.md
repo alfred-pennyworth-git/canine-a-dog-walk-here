@@ -125,7 +125,7 @@ sw.js (`dogwalk-<version>`) together; `bundle.py` refuses to build if they diffe
 
 ## Code on GitHub
 
-Repository `alfred-pennyworth-git/canine-a-dog-walk-here`: private until James makes it public. Commits are made as
+Repository `alfred-pennyworth-git/canine-a-dog-walk-here`: private until the owner makes it public. Commits are made as
 "Canine a Dog Walk Here" <canineadogwalkhere@proton.me>, not a personal name. Notes about one machine's setup go in
 `LOCAL.md`, which is not in git.
 
