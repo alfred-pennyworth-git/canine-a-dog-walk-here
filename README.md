@@ -72,6 +72,7 @@ Checked with axe-core 4.14 (WCAG 2.1 AA): no violations in the list or place vie
 `VERSION` and `RELEASED` in app.js show on the About page. For each release, bump them and `CACHE` in
 sw.js (`dogwalk-<version>`) together; `bundle.py` refuses to build if they differ. 0.x = trial, 1.0 = public launch.
 
+- 0.13.1, 1 Jan 2027: the app's email is a link on the About and Suggest pages.
 - 0.13, 1 Jan 2027: town buttons restyled as places (sea-tinted pills, smaller text; island parts in sand);
   Access page: every named place shows on the map behind the page (`ACCESS_SPOTS`, a few approximate), with
   "Bring the map to the front"; What's there: a red cross on the icon instead of "none"; vets: Directions link

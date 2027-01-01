@@ -917,7 +917,7 @@
       '<a href="https://www.visitbasscoast.com.au/plan-your-trip/accessible-bass-coast" target="_blank" rel="noopener">Accessible Bass Coast</a>. Phone to check before you go: equipment is shared.</p>';
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
-  const VERSION = '0.13', RELEASED = '2027-01-01';
+  const VERSION = '0.13.1', RELEASED = '2027-01-01';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
     `&body=${encodeURIComponent(`What's wrong (what does the sign say?):\n\n\nPlace: ${p ? p.name + ' (' + p.id + ')' : ''}\nLink: ${location.href}`)}`;
@@ -1061,7 +1061,7 @@
         `<div class="dactions"><button type="button" class="btn primary" id="sgsend">${svg('flag')} Send by email</button>` +
         `<button type="button" class="btn" id="sgcopy">${svg('share')} Copy the details</button></div>` +
         '<p id="sgmsg" class="meta" role="status"></p>' +
-        `<p class="meta">"Send by email" opens your email app with everything filled in; your email address shows to us, so we can reply. No email app? Copy the details and send them to ${esc(CONTACT)}.</p>`) +
+        `<p class="meta">"Send by email" opens your email app with everything filled in; your email address shows to us, so we can reply. No email app? Copy the details and send them to <a href="mailto:${CONTACT}">${esc(CONTACT)}</a>.</p>`) +
       SEC('sg2', 'What happens next', '<ul><li>Each place is checked against the signs, Council rules or the business before it is added.</li>' +
         '<li>Places where Council or Parks rules ban dogs will not be added, even if people take dogs there.</li>' +
         '<li>A place already in the app is wrong? Open it and use <strong>Report a problem</strong>.</li></ul>');
@@ -1091,7 +1091,7 @@
       SEC('ab1', 'What it is', '<p>Canine a Dog Walk Here? Shows where dogs can go in Bass Coast Shire and when the rules change. It is unofficial, made by a local, and is not Council advice. <strong>The sign at the entrance always wins.</strong></p>' +
         `<p>Rules checked ${esc(data.checked)} against Bass Coast Shire Council, Phillip Island Nature Parks and Parks Victoria. Each place lists its sources.</p>` +
         `<p class="meta">Version ${VERSION}, released ${new Date(RELEASED + 'T12:00:00+11:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Australia/Melbourne' })}</p>` +
-        (CONTACT ? `<div class="dactions"><a class="btn" href="${reportUrl(null)}">${svg('flag')} Report a problem</a><button type="button" class="btn" data-page="suggest">${svg('pinplus')} Suggest a missing place</button><button type="button" class="btn" data-page="alerts">${svg('bell')} Alerts</button></div><p class="meta">Or email ${esc(CONTACT)}</p>` : '<p class="meta">Reporting a problem by email is coming soon.</p>')) +
+        (CONTACT ? `<div class="dactions"><a class="btn" href="${reportUrl(null)}">${svg('flag')} Report a problem</a><button type="button" class="btn" data-page="suggest">${svg('pinplus')} Suggest a missing place</button><button type="button" class="btn" data-page="alerts">${svg('bell')} Alerts</button></div><p class="meta">Or email <a href="mailto:${CONTACT}">${esc(CONTACT)}</a></p>` : '<p class="meta">Reporting a problem by email is coming soon.</p>')) +
       SEC('ab2', 'Privacy', '<ul><li>Your location is used on your phone only, to sort places by distance. It is not sent anywhere, unless you choose to report a snake or suggest a place at your location.</li>' +
         '<li>Snake reports hold only the spot and the time, are public for 24 hours, then deleted. To stop spam, a scrambled code of your connection is kept for 2 minutes.</li>' +
         '<li>Favourites, text size and colours are stored on your phone only. If you turn on alerts, the server keeps your phone\'s notification address and the alert times and place names until you turn them off.</li>' +
