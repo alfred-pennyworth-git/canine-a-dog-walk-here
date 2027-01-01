@@ -369,9 +369,8 @@
   }
   function pickTown(k, animate = true) {
     town = k;
-    // a town (or leaving the island) turns the no-dog coast off; the all-of-Bass-Coast one stays only when zoomed out
+    // Zooming keeps the no-dog coast on. Only leaving the island turns the island one off (its button is in the island's row).
     if (nodog === 'phillip' && !(k === 'phillip' || isPart(k))) showNoDog(null);
-    if (nodog === 'all' && k) showNoDog(null);
     const b = k ? AREAS.find(t => t[0] === k)[2] : edge.getBounds();
     map.fitBounds(b, { ...pad(), maxZoom: 15, animate: animate && !reduceMotion.matches });
     drawTowns();
@@ -379,12 +378,11 @@
   $('towns').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.hasAttribute('data-nodog')) {
-      // showing the no-dog coast clears any picked part or town and shows the whole island, or all of Bass Coast
+      // the no-dog coast shows on the map as it is: a picked town or part of the island stays zoomed in
       const which = b.dataset.nodog;
       showNoDog(nodog === which ? null : which);
-      const to = which === 'all' ? null : 'phillip';
-      if (nodog && town !== to) pickTown(to); else drawTowns();
-      say(nodog ? `Showing the coast where dogs are not allowed at any time, as red stripes, on ${which === 'all' ? 'all of Bass Coast' : 'the whole island'}. ` +
+      drawTowns();
+      say(nodog ? `Showing the coast where dogs are not allowed at any time, as red stripes${town ? ', around ' + townName(town) : ''}. ` +
         'Other places are hidden while this is on. Seasonal and time-of-day bans are not included. The signs always win.' : 'No-dog coastline hidden.');
       $('towns').querySelector(`[data-nodog="${which}"]`)?.focus();
       return;
@@ -395,7 +393,6 @@
       // the island (while any part is picked) or a town goes back to all of Bass Coast.
       const again = k === town || (k === 'phillip' && isPart(town));
       const to = again ? (isPart(k) ? 'phillip' : null) : k;
-      if (nodog === 'phillip' && isPart(to)) showNoDog(null); // picking a part of the island turns the no-dog coast off
       pickTown(to);
       say(to ? `Zoomed in on ${townName(to)}.${to === 'phillip' && !again ? ' Parts of the island are now listed under it.' : ''} Tap it again to zoom back out.`
         : 'Showing all of Bass Coast.');
@@ -1062,8 +1059,8 @@
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
   // WHATSNEW is shown once, in the "Updated" note, to people who had an older version. Leave it '' for no note.
-  const VERSION = '0.16.12', RELEASED = '2027-01-02';
-  const WHATSNEW = 'iPhones get an Install on iPhone button that shows the steps, and the Android button says it is for Android.';
+  const VERSION = '0.16.13', RELEASED = '2027-01-02';
+  const WHATSNEW = 'iPhones get an Install on iPhone button that shows the steps, the Android button says it is for Android, and the no-dog coastline buttons keep your zoom.';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
     `&body=${encodeURIComponent(`What's wrong (what does the sign say?):\n\n\nPlace: ${p ? p.name + ' (' + p.id + ')' : ''}\nLink: ${location.href}`)}`;
