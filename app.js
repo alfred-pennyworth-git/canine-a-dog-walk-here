@@ -996,7 +996,7 @@
       '<a href="https://www.visitbasscoast.com.au/plan-your-trip/accessible-bass-coast" target="_blank" rel="noopener">Accessible Bass Coast</a>. Phone to check before you go: equipment is shared.</p>';
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
-  const VERSION = '0.16', RELEASED = '2027-01-01';
+  const VERSION = '0.16.1', RELEASED = '2027-01-01';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
     `&body=${encodeURIComponent(`What's wrong (what does the sign say?):\n\n\nPlace: ${p ? p.name + ' (' + p.id + ')' : ''}\nLink: ${location.href}`)}`;
@@ -1167,7 +1167,7 @@
   }
   function aboutPage() {
     return pageHead('info', 'About this app') +
-      '<p class="pledge">No accounts, no cookies, no ads, no selling data, no tracking, no crypto and no bullshit.</p>' +
+      '<p class="pledge">No accounts, no cookies, no ads, no selling data, no tracking, no bullshit and no wombats.</p>' +
       SEC('ab1', 'What it is', '<p>Canine a Dog Walk Here? Shows where dogs can go in Bass Coast Shire and when the rules change. It is unofficial, made by a resident, and is not Council advice.</p><p class="signwins"><strong>The sign at the entrance always wins.</strong></p>' +
         `<p>Rules checked ${esc(data.checked)} against Bass Coast Shire Council, Phillip Island Nature Parks and Parks Victoria. Each place lists its sources.</p>` +
         `<p class="meta">Version ${VERSION}, released ${new Date(RELEASED + 'T12:00:00+11:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Australia/Melbourne' })}</p>` +

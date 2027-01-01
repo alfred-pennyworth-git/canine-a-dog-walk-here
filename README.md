@@ -72,6 +72,7 @@ Checked with axe-core 4.14 (WCAG 2.1 AA): no violations in the list or place vie
 `VERSION` and `RELEASED` in app.js show on the About page. For each release, bump them and `CACHE` in
 sw.js (`dogwalk-<version>`) together; `bundle.py` refuses to build if they differ. 0.x = trial, 1.0 = public launch.
 
+- 0.16.1, 1 Jan 2027: About's first line ends "no bullshit and no wombats" (was "no crypto and no bullshit").
 - 0.16, 1 Jan 2027: design review fixes. Map pins closer than 42 px become one round count that zooms in when
   tapped; pins are out of the Tab order (the list is the keyboard route); dark-mode locate and zoom buttons readable;
   town, part, filter, date and legend controls 44 px; small text at least .8rem; a picked town is solid teal with a
