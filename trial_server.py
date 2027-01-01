@@ -33,6 +33,10 @@ DATA.mkdir(parents=True, exist_ok=True)
 db = sqlite3.connect(DATA / "dogwalk.db", check_same_thread=False, isolation_level=None)
 db.row_factory = sqlite3.Row
 db.executescript(SCHEMA)
+try:  # added later: a hash of the reporter's removal key
+    db.execute("ALTER TABLE snakes ADD COLUMN del TEXT")
+except sqlite3.OperationalError:
+    pass
 VAPID = webpush.load_or_make_key(DATA / "vapid.pem")
 VAPID_PUB = webpush.b64u(webpush.raw_public(VAPID))
 
@@ -184,14 +188,22 @@ class Handler(SimpleHTTPRequestHandler):
                 if not allow("s:" + who, 1, 120_000):
                     return self.send_json({"error": "Please wait a few minutes before sending another report."}, 429)
                 report = {"id": secrets.token_hex(6), "lat": round(lat, 5), "lng": round(lng, 5), "t": now_ms(), "gone": 0}
-                db.execute("INSERT INTO snakes (id, lat, lng, t, gone) VALUES (?, ?, ?, ?, 0)", (report["id"], report["lat"], report["lng"], report["t"]))
-                return self.send_json(report, 201)
+                key = secrets.token_hex(16)  # the reporter's phone keeps it to remove its own report; only the hash is stored
+                db.execute("INSERT INTO snakes (id, lat, lng, t, gone, del) VALUES (?, ?, ?, ?, 0, ?)",
+                           (report["id"], report["lat"], report["lng"], report["t"], hashlib.sha256(key.encode()).hexdigest()))
+                return self.send_json({**report, "key": key}, 201)
             m = re.fullmatch(r"/api/snakes/([a-z0-9-]{1,40})/gone", path)
             if m:
-                if allow(f"g:{who}:{m[1]}", 1, DAY):
-                    db.execute("UPDATE snakes SET gone = gone + 1 WHERE id = ?", (m[1],))
-                    db.execute("DELETE FROM snakes WHERE id = ? AND gone >= 2", (m[1],))
-                return self.send_json({"ok": True})
+                key = body.get("key")
+                if isinstance(key, str) and len(key) <= 64:
+                    if db.execute("DELETE FROM snakes WHERE id = ? AND del = ?", (m[1], hashlib.sha256(key.encode()).hexdigest())).rowcount:
+                        return self.send_json({"ok": True, "removed": True})
+                if not allow(f"g:{who}:{m[1]}", 1, DAY):
+                    return self.send_json({"ok": True, "already": True})
+                db.execute("UPDATE snakes SET gone = gone + 1 WHERE id = ?", (m[1],))
+                db.execute("DELETE FROM snakes WHERE id = ? AND gone >= 2", (m[1],))
+                left = db.execute("SELECT id FROM snakes WHERE id = ?", (m[1],)).fetchone()
+                return self.send_json({"ok": True, "removed": not left})
             if path in ("/api/alerts", "/api/alerts/remove"):
                 if not allow("a:" + who, 30, 3600_000):
                     return self.send_json({"error": "Too many changes. Try again in an hour."}, 429)

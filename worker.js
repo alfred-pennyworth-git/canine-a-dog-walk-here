@@ -20,7 +20,10 @@ const SCHEMA = [
 ];
 
 let ready = null;
-const setup = env => (ready ??= env.DB.batch(SCHEMA.map(s => env.DB.prepare(s))).catch(e => { ready = null; throw e; }));
+const setup = env => (ready ??= env.DB.batch(SCHEMA.map(s => env.DB.prepare(s)))
+  // added later: a hash of the reporter's removal key (errors harmlessly once the column exists)
+  .then(() => env.DB.prepare('ALTER TABLE snakes ADD COLUMN del TEXT').run().catch(() => {}))
+  .catch(e => { ready = null; throw e; }));
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
 const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
@@ -83,16 +86,23 @@ async function api(request, env, path) {
     if (!(lat > BOX.s && lat < BOX.n && lng > BOX.w && lng < BOX.e)) return json({ error: 'That spot is outside Bass Coast.' }, 400);
     if (!(await allow(env, 's:' + who, 1, 120e3))) return json({ error: 'Please wait a few minutes before sending another report.' }, 429);
     const report = { id: crypto.randomUUID().slice(0, 12), lat: Math.round(lat * 1e5) / 1e5, lng: Math.round(lng * 1e5) / 1e5, t: Date.now(), gone: 0 };
-    await env.DB.prepare('INSERT INTO snakes (id, lat, lng, t, gone) VALUES (?, ?, ?, ?, 0)').bind(report.id, report.lat, report.lng, report.t).run();
-    return json(report, 201);
+    // the reporter's phone keeps this key so it can remove its own report at once; only its hash is stored
+    const key = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+    await env.DB.prepare('INSERT INTO snakes (id, lat, lng, t, gone, del) VALUES (?, ?, ?, ?, 0, ?)').bind(report.id, report.lat, report.lng, report.t, await sha(key)).run();
+    return json({ ...report, key }, 201);
   }
   const gone = path.match(/^\/api\/snakes\/([a-z0-9-]{1,40})\/gone$/);
   if (gone) {
-    if (await allow(env, `g:${who}:${gone[1]}`, 1, DAY)) {
-      await env.DB.batch([env.DB.prepare('UPDATE snakes SET gone = gone + 1 WHERE id = ?').bind(gone[1]),
-        env.DB.prepare('DELETE FROM snakes WHERE id = ? AND gone >= 2').bind(gone[1])]);
+    // the reporter (with its key) removes it at once; anyone else adds a vote, and two votes remove it
+    if (typeof body.key === 'string' && body.key.length <= 64) {
+      const r = await env.DB.prepare('DELETE FROM snakes WHERE id = ? AND del = ?').bind(gone[1], await sha(body.key)).run();
+      if (r.meta?.changes) return json({ ok: true, removed: true });
     }
-    return json({ ok: true });
+    if (!(await allow(env, `g:${who}:${gone[1]}`, 1, DAY))) return json({ ok: true, already: true });
+    await env.DB.batch([env.DB.prepare('UPDATE snakes SET gone = gone + 1 WHERE id = ?').bind(gone[1]),
+      env.DB.prepare('DELETE FROM snakes WHERE id = ? AND gone >= 2').bind(gone[1])]);
+    const left = await env.DB.prepare('SELECT id FROM snakes WHERE id = ?').bind(gone[1]).first();
+    return json({ ok: true, removed: !left });
   }
 
   if (path === '/api/alerts' || path === '/api/alerts/remove') {

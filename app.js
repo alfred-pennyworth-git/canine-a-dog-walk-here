@@ -859,6 +859,9 @@
     for (const p of places) if (p.kind !== 'reserve') { const x = p.centre.distanceTo([lat, lng]); if (x < d) { d = x; best = p; } }
     return best && d < 3000 ? `near ${best.name}` : 'in Bass Coast';
   };
+  // Keys for the reports this phone sent, so it can remove its own at once (kept a day, like the reports).
+  const mySnakes = () => { try { const m = JSON.parse(store.get('mysnakes') || '{}'); for (const k in m) if (Date.now() - m[k].t > 864e5) delete m[k]; return m; } catch { return {}; } };
+  const saveMySnakes = m => store.set('mysnakes', JSON.stringify(m));
   async function loadSnakes() {
     try {
       const r = await fetch('api/snakes', { cache: 'no-store' });
@@ -878,7 +881,7 @@
   }
   const snakeList = () => snakes.length
     ? `<ul class="segs">${snakes.map(s => `<li class="st-no"><span class="dot"></span><span>${esc(nearestName(s.lat, s.lng))}, ${ago(s.t)} ` +
-      `<button type="button" class="link" data-show="${s.lat},${s.lng}">Show</button> <button type="button" class="link" data-gone="${esc(s.id)}">It's gone</button></span></li>`).join('')}</ul>`
+      `<button type="button" class="link" data-show="${s.lat},${s.lng}">Show</button> <button type="button" class="link" data-gone="${esc(s.id)}">${mySnakes()[s.id] ? 'Remove my report' : "It's gone"}</button></span></li>`).join('')}</ul>`
     : '<p class="meta">No snakes reported in the last 24 hours.</p>';
   // Same box as the server (worker.js BOX). Distance in km from the box, 0 inside.
   function snakeBoxKm(lat, lng) {
@@ -892,6 +895,7 @@
       const r = await fetch('api/snakes', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lat, lng }) });
       const body = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(body.error || 'The report could not be sent.');
+      if (body.id && body.key) { const m = mySnakes(); m[body.id] = { key: body.key, t: Date.now() }; saveMySnakes(m); }
       say('Snake reported. Others will see it for 24 hours.');
       if ($('snakemsg')) $('snakemsg').textContent = 'Thanks: reported. It shows on the map for 24 hours.';
       await loadSnakes();
@@ -1004,7 +1008,7 @@
       '<a href="https://www.visitbasscoast.com.au/plan-your-trip/accessible-bass-coast" target="_blank" rel="noopener">Accessible Bass Coast</a>. Phone to check before you go: equipment is shared.</p>';
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
-  const VERSION = '0.16.2', RELEASED = '2027-01-01';
+  const VERSION = '0.16.3', RELEASED = '2027-01-01';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
     `&body=${encodeURIComponent(`What's wrong (what does the sign say?):\n\n\nPlace: ${p ? p.name + ' (' + p.id + ')' : ''}\nLink: ${location.href}`)}`;
@@ -1264,8 +1268,16 @@
     if (show) { const [lat, lng] = show.dataset.show.split(',').map(Number); snapTo(0, false); fly(L.latLng(lat, lng).toBounds(400), 16); return; }
     const gone = e.target.closest('[data-gone]');
     if (gone) {
-      fetch(`api/snakes/${encodeURIComponent(gone.dataset.gone)}/gone`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
-        .then(() => { say('Thanks. Marked as gone.'); loadSnakes(); }).catch(() => {});
+      const id = gone.dataset.gone, m = mySnakes(), key = m[id]?.key;
+      const tell = t => { say(t); if ($('snakemsg')) $('snakemsg').textContent = t; };
+      fetch(`api/snakes/${encodeURIComponent(id)}/gone`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(key ? { key } : {}) })
+        .then(r => r.json()).then(b => {
+          if (b.removed) { delete m[id]; saveMySnakes(m); }
+          tell(b.removed ? 'Removed from the map.'
+            : b.already ? 'You have already said this one is gone. It goes when someone else does too, or after 24 hours.'
+            : 'Thanks. It goes from the map when one more person says it is gone, or after 24 hours.');
+          loadSnakes();
+        }).catch(() => tell('That did not go through. Check your connection and try again.'));
     }
   });
 
