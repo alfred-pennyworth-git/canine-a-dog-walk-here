@@ -235,6 +235,43 @@ def place_dist(p, q):
     return best
 
 
+# ---------------------------------------------------------------- no-dog coastline (Phillip Island)
+PI_BOX = (-38.585, -38.42, 145.08, 145.37)  # s, n, w, e: the island, Churchill Island and Rhyll Inlet, not San Remo
+
+
+def no_dog_coast(coast, rings, lines, near_m=30, min_m=80):
+    """Stretches of Phillip Island coastline inside (or within near_m of) a no-dogs area, plus no-dog beach lines."""
+    s, n, w, e = PI_BOX
+    inbox = lambda q: s < q[0] < n and w < q[1] < e
+    cell = 0.004  # grid of ring edges, so each coast point only checks edges close by
+    grid = {}
+    for ring in rings:
+        for a, b in zip(ring, ring[1:] + ring[:1]):
+            for gy in range(int(min(a[0], b[0]) // cell) - 1, int(max(a[0], b[0]) // cell) + 2):
+                for gx in range(int(min(a[1], b[1]) // cell) - 1, int(max(a[1], b[1]) // cell) + 2):
+                    grid.setdefault((gy, gx), []).append((a, b))
+    def banned(q):
+        if any(inside(q, r) for r in rings):
+            return True
+        return any(seg_dist(q, a, b) < near_m for a, b in grid.get((int(q[0] // cell), int(q[1] // cell)), []))
+    runs = []
+    for c in coast:
+        if not any(inbox(q) for q in c[::20]):
+            continue
+        cur = []
+        for q in thin(c, 20):
+            if inbox(q) and banned(q):
+                cur.append(q)
+            else:
+                if len(cur) > 1:
+                    runs.append(cur)
+                cur = []
+        if len(cur) > 1:
+            runs.append(cur)
+    out = [r for r in runs if sum(dist(a, b) for a, b in zip(r, r[1:])) >= min_m]
+    return out + [l for l in lines if len(l) > 1]
+
+
 RADIUS = {"toilet": 400, "park": 300, "water": 250, "bin": 150, "bags": 200, "shelter": 200, "dispark": 300}
 
 
@@ -524,13 +561,18 @@ def main():
                      for m in rel["Bass Coast Shire"]["members"] if m["type"] == "way" and m.get("role") != "inner"
                      and m.get("geometry")])
     fac, vets = facilities(places)
+    no_lines = [ring for p in places if p["rule"] == "no" and p["geom"] == "line" and p["town"] != "San Remo"
+                for ring in p["coords"] if all(PI_BOX[0] < q[0] < PI_BOX[1] and PI_BOX[2] < q[1] < PI_BOX[3] for q in ring)]
+    nodog = no_dog_coast(coast, rings, no_lines)
+    print(len(nodog), "no-dog coast stretches on Phillip Island,",
+          round(sum(dist(a, b) for r in nodog for a, b in zip(r, r[1:])) / 1000, 1), "km")
     for p in places:
         if p["name"] in ACCESS:
             p["access"] = ACCESS[p["name"]]
     OUT.write_text(json.dumps({
         "checked": CHECKED, "built": time.strftime("%Y-%m-%d"), "rules": RULES, "sources": SOURCES,
         "boundary": [rnd(thin(b, 40)) for b in boundary], "places": places,
-        "facilities": fac, "vets": vets}, separators=(",", ":")))
+        "facilities": fac, "vets": vets, "nodogcoast": [rnd(thin(r, 15)) for r in nodog]}, separators=(",", ":")))
     for name, length, miss in lengths:
         print(f"{length:6d} m  miss {miss:4d} m  {name}")
     print(len(places), "places,", park_count, "town parks,", OUT.stat().st_size, "bytes")

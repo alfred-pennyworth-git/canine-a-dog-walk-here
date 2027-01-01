@@ -276,7 +276,9 @@
       const all = [...$('towns').children], pi = $('towns').querySelector('[data-town="phillip"]');
       const last = all.filter(b => b.offsetTop === pi.offsetTop).pop();
       last.insertAdjacentHTML('afterend', `<div class="parts" role="group" aria-label="Parts of Phillip Island">` +
-        PARTS.map(t => btn(t, t[0] === town)).join('') + '</div>');
+        PARTS.map(t => btn(t, t[0] === town)).join('') +
+        `<button type="button" class="nodog" data-nodog aria-pressed="${nodogOn}">${svg('ban')} No-dog coastline</button>` +
+        (nodogOn ? `<p class="nodognote">${NODOG_NOTE}</p>` : '') + '</div>');
     }
     // A button left alone on its line stays its own size, centred, instead of stretching across.
     for (const box of [$('towns'), $('towns').querySelector('.parts')]) {
@@ -287,14 +289,36 @@
     }
     $('towns').setAttribute('aria-label', sel ? `Towns. Zoomed in on ${sel}.` : 'Zoom to a town');
   }
+  // Phillip Island coast where dogs are never allowed: Nature Parks land and no-dog beaches (from build.py).
+  const NODOG_NOTE = 'Orange dashes: coast where dogs are not allowed at any time (Nature Parks land and Cowes Main Beach). ' +
+    'Seasonal and time-of-day bans are not included. The signs always win.';
+  let nodogOn = false, nodogLayer = null;
+  function showNoDog(on) {
+    nodogOn = on;
+    if (on && !nodogLayer) {
+      const c = getComputedStyle(document.documentElement);
+      nodogLayer = L.layerGroup((data.nodogcoast || []).flatMap(l => [
+        L.polyline(l, { color: '#ffffff', weight: 10, opacity: .85, interactive: false, lineCap: 'round' }),
+        L.polyline(l, { color: c.getPropertyValue('--no').trim() || '#d55e00', weight: 6, dashArray: '10 7', interactive: false, lineCap: 'butt' })]));
+    }
+    if (on) nodogLayer.addTo(map); else nodogLayer?.remove();
+  }
   function pickTown(k, animate = true) {
     town = k;
+    if (nodogOn && !(k === 'phillip' || isPart(k))) showNoDog(false);
     const b = k ? AREAS.find(t => t[0] === k)[2] : edge.getBounds();
     map.fitBounds(b, { ...pad(), maxZoom: 15, animate: animate && !reduceMotion.matches });
     drawTowns();
   }
   $('towns').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-nodog')) {
+      showNoDog(!nodogOn); drawTowns();
+      say(nodogOn ? 'Showing the coast where dogs are not allowed at any time, as orange dashes. ' + NODOG_NOTE.split('. ').slice(1).join('. ')
+        : 'No-dog coastline hidden.');
+      $('towns').querySelector('[data-nodog]')?.focus();
+      return;
+    }
     if (b.dataset.town) {
       const k = b.dataset.town;
       // Tapping the picked one zooms back out: a part of the island goes back to the whole island,
@@ -917,7 +941,7 @@
       '<a href="https://www.visitbasscoast.com.au/plan-your-trip/accessible-bass-coast" target="_blank" rel="noopener">Accessible Bass Coast</a>. Phone to check before you go: equipment is shared.</p>';
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
-  const VERSION = '0.13.1', RELEASED = '2027-01-01';
+  const VERSION = '0.14', RELEASED = '2027-01-01';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
     `&body=${encodeURIComponent(`What's wrong (what does the sign say?):\n\n\nPlace: ${p ? p.name + ' (' + p.id + ')' : ''}\nLink: ${location.href}`)}`;
@@ -1088,7 +1112,7 @@
   }
   function aboutPage() {
     return pageHead('info', 'About this app') +
-      SEC('ab1', 'What it is', '<p>Canine a Dog Walk Here? Shows where dogs can go in Bass Coast Shire and when the rules change. It is unofficial, made by a local, and is not Council advice. <strong>The sign at the entrance always wins.</strong></p>' +
+      SEC('ab1', 'What it is', '<p>Canine a Dog Walk Here? Shows where dogs can go in Bass Coast Shire and when the rules change. It is unofficial, made by a resident, and is not Council advice. <strong>The sign at the entrance always wins.</strong></p>' +
         `<p>Rules checked ${esc(data.checked)} against Bass Coast Shire Council, Phillip Island Nature Parks and Parks Victoria. Each place lists its sources.</p>` +
         `<p class="meta">Version ${VERSION}, released ${new Date(RELEASED + 'T12:00:00+11:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Australia/Melbourne' })}</p>` +
         (CONTACT ? `<div class="dactions"><a class="btn" href="${reportUrl(null)}">${svg('flag')} Report a problem</a><button type="button" class="btn" data-page="suggest">${svg('pinplus')} Suggest a missing place</button><button type="button" class="btn" data-page="alerts">${svg('bell')} Alerts</button></div><p class="meta">Or email <a href="mailto:${CONTACT}">${esc(CONTACT)}</a></p>` : '<p class="meta">Reporting a problem by email is coming soon.</p>')) +

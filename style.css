@@ -173,6 +173,10 @@ main { flex: 1; position: relative; min-height: 0; }
   border-color: var(--part-line); color: var(--town-ink); }
 #towns .parts button[aria-pressed="true"] { background: var(--sel-grey); border-color: var(--sel-grey); color: var(--sel-ink); }
 #towns button.solo { flex: 0 1 auto; margin: 0 auto; padding-inline: 18px; }
+/* No-dog coastline toggle: orange (the map's no-dogs colour), filled while shown */
+#towns .parts button.nodog { flex-basis: 100%; background: transparent; border: 1.5px dashed var(--no-text); color: var(--no-text); }
+#towns .parts button.nodog[aria-pressed="true"] { background: var(--no-text); border-style: solid; color: var(--bg); }
+#towns .nodognote { flex: 1 1 100%; margin: 0; font-size: .74rem; color: var(--muted); text-align: center; }
 #copymsg:empty, .copymsg:empty { display: none; }
 /* Access page: places that show on the map */
 .loc { font: inherit; font-weight: 700; color: var(--brand-2); background: none; border: 0; padding: 2px 0; cursor: pointer;
