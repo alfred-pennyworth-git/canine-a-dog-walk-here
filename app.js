@@ -389,8 +389,9 @@
         p.centre = L.latLngBounds(longest).getCenter();
       }
     }
-    p.layer.on('click', () => open(p));
-    if (p.timed) p.chip = L.marker(p.centre, { zIndexOffset: 1000, keyboard: false }).on('click', () => open(p));
+    // while a spot is being picked (snake, suggestion), a tap on a place marks the spot instead of opening it
+    p.layer.on('click', e => picking ? pickAt(e.latlng) : open(p));
+    if (p.timed) p.chip = L.marker(p.centre, { zIndexOffset: 1000, keyboard: false }).on('click', e => picking ? pickAt(e.latlng) : open(p));
   }
 
   function refresh(p, t) {
@@ -611,7 +612,7 @@
       const names = g.items.map(p => p.name).join(', ');
       L.marker(b.getCenter(), { keyboard: false, title: `${n} places: ${names}. Tap to zoom in`, zIndexOffset: 500,
         icon: L.divIcon({ className: 'pingroup', iconSize: [40, 40], html: `${n}<span class="vh"> places: ${esc(names)}. Tap to zoom in</span>` }) })
-        .on('click', () => map.fitBounds(b, { ...pad(), maxZoom: Math.min(17, Math.max(z + 2, map.getBoundsZoom(b))), animate: !reduceMotion.matches }))
+        .on('click', e => picking ? pickAt(e.latlng) : map.fitBounds(b, { ...pad(), maxZoom: Math.min(17, Math.max(z + 2, map.getBoundsZoom(b))), animate: !reduceMotion.matches }))
         .addTo(groupLayer);
     }
   }
@@ -867,9 +868,13 @@
     snakeLayer.clearLayers();
     for (const s of snakes) {
       L.marker([s.lat, s.lng], { title: `Snake seen ${ago(s.t)}`, icon: L.divIcon({ className: 'snake', iconSize: [30, 30], html: `${svg('alert')}<span class="vh">Snake seen ${ago(s.t)}</span>` }) })
-        .on('click', () => openPage('snake')).addTo(snakeLayer);
+        .on('click', e => picking ? pickAt(e.latlng) : openPage('snake')).addTo(snakeLayer);
     }
-    if (page === 'snake') $('snakelist') && ($('snakelist').innerHTML = snakeList());
+    if (page === 'snake') {
+      // opened before the first load finished: redraw it so the report buttons appear (or the "not available" note)
+      if (!!$('snakehere') !== snakeApi) openPage('snake', false);
+      else $('snakelist') && ($('snakelist').innerHTML = snakeList());
+    }
   }
   const snakeList = () => snakes.length
     ? `<ul class="segs">${snakes.map(s => `<li class="st-no"><span class="dot"></span><span>${esc(nearestName(s.lat, s.lng))}, ${ago(s.t)} ` +
@@ -902,13 +907,16 @@
   }
   function endPick() { picking = false; $('pickbar').hidden = true; }
   $('pickcancel').onclick = () => { endPick(); snapTo(1, false); };
-  map.on('click', e => {
+  map.on('click', e => { if (picking) pickAt(e.latlng); });
+  // Runs once per pick: a tap on a place reaches here first, and the same tap reaching the map then finds picking off.
+  function pickAt(latlng) {
     if (!picking) return;
+    const e = { latlng };
     const what = picking;
     endPick(); snapTo(1, false);
     if (what === 'suggest') { setSuggestSpot(e.latlng.lat, e.latlng.lng, 'the spot you picked'); return; }
     if (confirm('Report a snake at this spot? Everyone using the app will see it for 24 hours.')) sendSnake(e.latlng.lat, e.latlng.lng);
-  });
+  }
 
   const SEC = (id, title, body) => `<section class="card-sec" aria-labelledby="${id}"><h3 id="${id}">${title}</h3>${body}</section>`;
   const tel = n => `<a class="btn" href="tel:${n.replace(/[^\d+]/g, '')}">${svg('phone')} ${esc(n)}</a>`;
@@ -996,7 +1004,7 @@
       '<a href="https://www.visitbasscoast.com.au/plan-your-trip/accessible-bass-coast" target="_blank" rel="noopener">Accessible Bass Coast</a>. Phone to check before you go: equipment is shared.</p>';
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
-  const VERSION = '0.16.1', RELEASED = '2027-01-01';
+  const VERSION = '0.16.2', RELEASED = '2027-01-01';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
     `&body=${encodeURIComponent(`What's wrong (what does the sign say?):\n\n\nPlace: ${p ? p.name + ' (' + p.id + ')' : ''}\nLink: ${location.href}`)}`;
