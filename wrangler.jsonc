@@ -8,7 +8,7 @@
   "assets": { "directory": "./dist", "binding": "ASSETS" },
   // Snake reports and alerts. Create the database in the dashboard (Storage & databases > D1, name "dogwalk")
   // and paste its ID here. Tables are made on first use.
-  "d1_databases": [{ "binding": "DB", "database_name": "dogwalk", "database_id": "PASTE-D1-DATABASE-ID-HERE" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "dogwalk", "database_id": "879040ce-6e65-4db2-acd8-b879fa613e8c" }],
   // Send due alerts every 5 minutes.
   "triggers": { "crons": ["*/5 * * * *"] },
   "observability": { "enabled": true }
