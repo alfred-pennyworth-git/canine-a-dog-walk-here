@@ -49,9 +49,24 @@ async function getVapid(env) {
   return (vapid = await vapidKeys(JSON.parse(row.v)));
 }
 
+// A random secret that changes every day, so the scrambled connection codes used against spam can't be turned
+// back into internet addresses (a plain hash of an address and the date could be, by trying every address).
+let salt = null;
+async function daySalt(env) {
+  const d = new Date().toISOString().slice(0, 10);
+  if (salt?.d === d) return salt.s;
+  const row = await env.DB.prepare("SELECT v FROM config WHERE k = 'salt'").first();
+  let v = row ? JSON.parse(row.v) : null;
+  if (!v || v.d !== d) {
+    v = { d, s: [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, '0')).join('') };
+    await env.DB.prepare("INSERT OR REPLACE INTO config (k, v) VALUES ('salt', ?)").bind(JSON.stringify(v)).run();
+  }
+  return (salt = v).s;
+}
+
 async function api(request, env, path) {
   await setup(env);
-  const who = (await sha((request.headers.get('cf-connecting-ip') || '') + new Date().toISOString().slice(0, 10))).slice(0, 16);
+  const who = (await sha((await daySalt(env)) + (request.headers.get('cf-connecting-ip') || ''))).slice(0, 16);
 
   if (request.method === 'GET' && path === '/api/snakes') {
     const { results } = await env.DB.prepare('SELECT id, lat, lng, t, gone FROM snakes WHERE t > ? ORDER BY t DESC LIMIT 200').bind(Date.now() - DAY).all();

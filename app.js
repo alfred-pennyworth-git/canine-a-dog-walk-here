@@ -941,7 +941,7 @@
       '<a href="https://www.visitbasscoast.com.au/plan-your-trip/accessible-bass-coast" target="_blank" rel="noopener">Accessible Bass Coast</a>. Phone to check before you go: equipment is shared.</p>';
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
-  const VERSION = '0.14', RELEASED = '2027-01-01';
+  const VERSION = '0.14.1', RELEASED = '2027-01-01';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
     `&body=${encodeURIComponent(`What's wrong (what does the sign say?):\n\n\nPlace: ${p ? p.name + ' (' + p.id + ')' : ''}\nLink: ${location.href}`)}`;
@@ -1116,11 +1116,13 @@
         `<p>Rules checked ${esc(data.checked)} against Bass Coast Shire Council, Phillip Island Nature Parks and Parks Victoria. Each place lists its sources.</p>` +
         `<p class="meta">Version ${VERSION}, released ${new Date(RELEASED + 'T12:00:00+11:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Australia/Melbourne' })}</p>` +
         (CONTACT ? `<div class="dactions"><a class="btn" href="${reportUrl(null)}">${svg('flag')} Report a problem</a><button type="button" class="btn" data-page="suggest">${svg('pinplus')} Suggest a missing place</button><button type="button" class="btn" data-page="alerts">${svg('bell')} Alerts</button></div><p class="meta">Or email <a href="mailto:${CONTACT}">${esc(CONTACT)}</a></p>` : '<p class="meta">Reporting a problem by email is coming soon.</p>')) +
-      SEC('ab2', 'Privacy', '<ul><li>Your location is used on your phone only, to sort places by distance. It is not sent anywhere, unless you choose to report a snake or suggest a place at your location.</li>' +
-        '<li>Snake reports hold only the spot and the time, are public for 24 hours, then deleted. To stop spam, a scrambled code of your connection is kept for 2 minutes.</li>' +
-        '<li>Favourites, text size and colours are stored on your phone only. If you turn on alerts, the server keeps your phone\'s notification address and the alert times and place names until you turn them off.</li>' +
+      SEC('ab2', 'Privacy', '<ul><li>Canine a Dog Walk Here? is a privacy-focused service: no accounts, no cookies, no ads, and nothing about you is sold or shared.</li>' +
+        '<li>Your location is used on your phone only, to sort places by distance. It is not sent anywhere, unless you choose to report a snake or suggest a place at your location.</li>' +
+        '<li>Snake reports hold only the spot and the time, are public for 24 hours, then deleted. To stop spam, a scrambled code of your connection is kept for up to a day; it cannot be turned back into your internet address.</li>' +
+        '<li>Favourites, text size and colours are stored on your phone only. If you turn on alerts, the server keeps your phone\'s notification address and the alert times and place names until you turn them off. Alerts travel through your phone\'s notification service (Google on Android, Apple on iPhone), encrypted so that service cannot read them.</li>' +
         '<li>Visits are counted with Cloudflare Web Analytics, which uses no cookies and does not follow you across sites.</li>' +
-        '<li>The map of Bass Coast comes from this site and is saved on your phone (about 10 MB) after your first visit, so it works with no signal. No map company sees where you look. Phones with Data Saver on skip saving it.</li></ul>') +
+        '<li>The map of Bass Coast comes from this site and is saved on your phone (about 10 MB) after your first visit, so it works with no signal. No map company sees where you look. Phones with Data Saver on skip saving it. Phones that cannot draw this map get plain OpenStreetMap pictures instead, loaded from OpenStreetMap\'s servers.</li>' +
+        `<li>The app is hosted by Cloudflare (a US company). Like any website host, it sees your internet address when you connect; the app does not keep it. Questions, or a request to delete something: <a href="mailto:${CONTACT}">${esc(CONTACT)}</a>.</li></ul>`) +
       SEC('ab3', 'Credits and disclaimers', '<p>Map data © OpenStreetMap contributors. Map © Protomaps; map style CC0, map icons Mapzen (MIT), map font Noto Sans. Icons: Lucide. Font: Nunito. Map code: Leaflet, MapLibre GL and PMTiles.</p>' +
         '<p><strong>Tides:</strong> Tide predictions © Commonwealth of Australia, Bureau of Meteorology. This product is based on Bureau of Meteorology information that has subsequently been modified. ' +
         'The Bureau does not necessarily support or endorse, or have any connection with, the product. In respect of that part of the information which is sourced from the Bureau, and to the maximum extent permitted by law: ' +

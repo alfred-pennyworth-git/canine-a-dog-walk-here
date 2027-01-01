@@ -11,5 +11,5 @@
   "d1_databases": [{ "binding": "DB", "database_name": "dogwalk", "database_id": "879040ce-6e65-4db2-acd8-b879fa613e8c" }],
   // Send due alerts every 5 minutes.
   "triggers": { "crons": ["*/5 * * * *"] },
-  "observability": { "enabled": true }
+  "observability": { "enabled": false }
 }
