@@ -268,7 +268,7 @@
         : `<button type="button" class="home" data-home aria-pressed="false">${svg('home')} Set as home map</button>`)
       : `<button type="button" class="home" data-home aria-disabled="${home ? 'false' : 'true'}">${svg('home')} ${home ? 'Home: ' + esc(townName(home)) : 'Set as home map'}</button>`;
     const btn = ([k, name], pressed) =>
-      `<button type="button" data-town="${k}" aria-pressed="${pressed}">${k === home ? svg('home') + ' ' : ''}${esc(name)}` +
+      `<button type="button" data-town="${k}" aria-pressed="${pressed}">${pressed ? svg('check') + ' ' : ''}${k === home ? svg('home') + ' ' : ''}${esc(name)}` +
       `${k === home ? '<span class="vh"> (home map)</span>' : ''}</button>`;
     const island = town === 'phillip' || isPart(town);
     $('towns').innerHTML = TOWNS.map(t => btn(t, t[0] === town || (t[0] === 'phillip' && island))).join('') + homeBtn +
@@ -376,7 +376,7 @@
   for (const p of places) {
     p.timed = !!p.r.windows;
     if (p.geom === 'point') {
-      p.layer = L.marker(p.coords[0], { keyboard: true, title: p.name, riseOnHover: true });
+      p.layer = L.marker(p.coords[0], { keyboard: false, title: p.name, riseOnHover: true }); // the list is the keyboard route
       p.centre = L.latLng(p.coords[0]);
     } else {
       const longest = p.coords.reduce((a, b) => b.length > a.length ? b : a);
@@ -536,9 +536,10 @@
       if (!nodogOn && (set.has(p) || p === current)) { // the no-dog coastline shows on its own
         paint(p);
         p.casing?.addTo(map);
-        p.layer.addTo(map);
+        if (p.geom !== 'point') p.layer.addTo(map);
       } else { p.casing?.remove(); p.layer.remove(); }
     }
+    pinGroups();
     // Big areas underneath so beaches and pins stay tappable; the chosen place on top.
     for (const p of shown) if (p.kind === 'reserve') p.layer.bringToBack();
     for (const p of shown) if (p.geom === 'line') { p.casing.bringToFront(); p.layer.bringToFront(); }
@@ -583,14 +584,45 @@
     if ($('summary').innerHTML !== text) $('summary').innerHTML = text;
   }
 
+  // Pins closer than 42 px on screen become one round count, so no pin covers another (WCAG 2.5.8).
+  // Tapping the count zooms in until they separate. The chosen place always keeps its own pin.
+  const groupLayer = L.layerGroup().addTo(map);
+  let groupKey = '';
+  function pinGroups() {
+    const z = map.getZoom(), set = new Set(shown), want = [];
+    for (const p of places) if (p.geom === 'point') {
+      if (!nodogOn && (set.has(p) || p === current)) want.push(p); else { p.layer.remove(); p.grouped = false; }
+    }
+    if (current && want.includes(current)) want.unshift(...want.splice(want.indexOf(current), 1));
+    const groups = [];
+    for (const p of want) {
+      const xy = map.project(p.centre, z);
+      const g = p !== current && z < 17 && groups.find(g => !g.fixed && g.xy.distanceTo(xy) < 42);
+      if (g) g.items.push(p); else groups.push({ xy, items: [p], fixed: p === current });
+    }
+    const key = Math.round(z * 4) + '|' + groups.map(g => g.items.map(p => p.id).join(',')).join('|');
+    if (key === groupKey) return;
+    groupKey = key; groupLayer.clearLayers();
+    for (const g of groups) {
+      const solo = g.items.length === 1;
+      for (const p of g.items) { p.grouped = !solo; if (solo) p.layer.addTo(map); else p.layer.remove(); }
+      if (solo) continue;
+      const b = L.latLngBounds(g.items.map(p => p.centre)), n = g.items.length;
+      const names = g.items.map(p => p.name).join(', ');
+      L.marker(b.getCenter(), { keyboard: false, title: `${n} places: ${names}. Tap to zoom in`, zIndexOffset: 500,
+        icon: L.divIcon({ className: 'pingroup', iconSize: [40, 40], html: `${n}<span class="vh"> places: ${esc(names)}. Tap to zoom in</span>` }) })
+        .on('click', () => map.fitBounds(b, { ...pad(), maxZoom: Math.min(17, Math.max(z + 2, map.getBoundsZoom(b))), animate: !reduceMotion.matches }))
+        .addTo(groupLayer);
+    }
+  }
   // Countdown chips on the map, only once zoomed in enough not to pile up.
   function chips() {
     const show = map.getZoom() >= 12.5, set = new Set(shown);
     for (const p of places) if (p.chip) {
-      if (show && !nodogOn && (set.has(p) || p === current)) p.chip.addTo(map); else p.chip.remove();
+      if (show && !nodogOn && !p.grouped && (set.has(p) || p === current)) p.chip.addTo(map); else p.chip.remove();
     }
   }
-  map.on('zoomend', () => { chips(); tick(); });
+  map.on('zoomend', () => { pinGroups(); chips(); tick(); });
 
   function tick() {
     const t = now();
@@ -932,7 +964,7 @@
     anderson: ['Anderson Boat Ramp', -38.44988, 145.22034, 1],
   };
   const spot = (k, label) => { const [name] = ACCESS_SPOTS[k];
-    return `<button type="button" class="loc" data-loc="${k}" aria-label="${esc(name)}: show on the map">${svg('pinplus')}${esc(label || name)}</button>`; };
+    return `<button type="button" class="loc" data-loc="${k}" aria-label="${esc(label || name)}: show on the map">${svg('pinplus')}${esc(label || name)}</button>`; };
   let accPin = null;
   function clearAccessPin() { accPin?.remove(); accPin = null; }
   function showAccessSpot(b) {
@@ -964,7 +996,7 @@
       '<a href="https://www.visitbasscoast.com.au/plan-your-trip/accessible-bass-coast" target="_blank" rel="noopener">Accessible Bass Coast</a>. Phone to check before you go: equipment is shared.</p>';
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
-  const VERSION = '0.15', RELEASED = '2027-01-01';
+  const VERSION = '0.16', RELEASED = '2027-01-01';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
     `&body=${encodeURIComponent(`What's wrong (what does the sign say?):\n\n\nPlace: ${p ? p.name + ' (' + p.id + ')' : ''}\nLink: ${location.href}`)}`;

@@ -72,6 +72,10 @@ Checked with axe-core 4.14 (WCAG 2.1 AA): no violations in the list or place vie
 `VERSION` and `RELEASED` in app.js show on the About page. For each release, bump them and `CACHE` in
 sw.js (`dogwalk-<version>`) together; `bundle.py` refuses to build if they differ. 0.x = trial, 1.0 = public launch.
 
+- 0.16, 1 Jan 2027: design review fixes. Map pins closer than 42 px become one round count that zooms in when
+  tapped; pins are out of the Tab order (the list is the keyboard route); dark-mode locate and zoom buttons readable;
+  town, part, filter, date and legend controls 44 px; small text at least .8rem; a picked town is solid teal with a
+  tick instead of grey; Access buttons' spoken names start with their visible text; shorter search placeholder.
 - 0.15, 1 Jan 2027: "No-dog coastline: all of Bass Coast" button under the towns: red stripes on every stretch of
   coast where dogs are never allowed (Nature Parks, Cowes Main Beach, San Remo jetty beach, Inverloch caravan park to
   Screw Creek, Bunurong beaches), other places hidden; picking a town turns it off. build.py writes it as `nodogshire`.
