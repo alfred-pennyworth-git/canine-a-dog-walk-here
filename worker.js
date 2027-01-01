@@ -6,7 +6,8 @@
 import { newVapidJwk, sendPush, vapidKeys } from './push.js';
 
 const DAY = 86400e3;
-const BOX = { s: -38.95, n: -38.2, w: 145.0, e: 146.0 };
+// One box per region (Bass Coast, Mornington Peninsula); keep in step with REGIONS in app.js.
+const BOXES = [{ s: -38.95, n: -38.2, w: 145.0, e: 146.0 }, { s: -38.60, n: -38.10, w: 144.60, e: 145.30 }];
 const SUBJECT = 'mailto:canineadogwalkhere@proton.me';
 const PUSH_HOSTS = /(^|\.)(fcm\.googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)$/;
 const SCHEMA = [
@@ -83,7 +84,7 @@ async function api(request, env, path) {
 
   if (path === '/api/snakes') {
     const lat = +body.lat, lng = +body.lng;
-    if (!(lat > BOX.s && lat < BOX.n && lng > BOX.w && lng < BOX.e)) return json({ error: 'That spot is outside Bass Coast.' }, 400);
+    if (!BOXES.some(B => lat > B.s && lat < B.n && lng > B.w && lng < B.e)) return json({ error: 'That spot is outside Bass Coast and the Mornington Peninsula.' }, 400);
     if (!(await allow(env, 's:' + who, 1, 120e3))) return json({ error: 'Please wait a few minutes before sending another report.' }, 429);
     const report = { id: crypto.randomUUID().slice(0, 12), lat: Math.round(lat * 1e5) / 1e5, lng: Math.round(lng * 1e5) / 1e5, t: Date.now(), gone: 0 };
     // the reporter's phone keeps this key so it can remove its own report at once; only its hash is stored

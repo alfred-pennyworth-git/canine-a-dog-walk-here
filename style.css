@@ -155,6 +155,15 @@ main { flex: 1; position: relative; min-height: 0; }
 #search:focus { border-color: var(--brand-2); }
 /* Town shortcuts: look like places, not actions: sea-tinted pills with a teal outline (the buttons above are
    white cards). Wrap to fill the width; solid teal with a tick while zoomed in on that town. */
+#regions { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; align-items: center; }
+#regions .rlabel { font-size: .8rem; font-weight: 800; color: var(--muted); margin-right: 2px; }
+#regions button {
+  flex: 1 1 auto; font: inherit; font-size: .8rem; font-weight: 800; min-height: 44px; padding: 5px 10px; border-radius: 99px;
+  border: 1.5px solid var(--town-line); background: var(--town-bg); color: var(--town-ink); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px; line-height: 1.15;
+}
+#regions button .ic { width: 14px; height: 14px; flex: none; }
+#regions button[aria-pressed="true"] { background: var(--sel-bg); border-color: var(--sel-bg); color: var(--sel-ink); }
 #towns { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
 #towns button {
   flex: 1 1 auto; font: inherit; font-size: .8rem; font-weight: 800; letter-spacing: .01em; min-height: 44px;

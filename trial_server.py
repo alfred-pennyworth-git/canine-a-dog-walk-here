@@ -15,7 +15,7 @@ import webpush
 ROOT = Path(__file__).parent / "dist"
 DATA = Path(os.environ.get("DOGWALK_DATA") or Path.home() / ".local" / "share" / "dogwalk")
 DAY = 86400_000
-BOX = (-38.95, -38.2, 145.0, 146.0)
+BOXES = [(-38.95, -38.2, 145.0, 146.0), (-38.60, -38.10, 144.60, 145.30)]  # Bass Coast, Mornington Peninsula
 SUBJECT = "mailto:canineadogwalkhere@proton.me"
 PUSH_HOSTS = re.compile(r"(^|\.)(fcm\.googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)$")
 SCHEMA = """
@@ -183,8 +183,8 @@ class Handler(SimpleHTTPRequestHandler):
                     lat, lng = float(body.get("lat")), float(body.get("lng"))
                 except (TypeError, ValueError):
                     return self.send_json({"error": "Bad request"}, 400)
-                if not (BOX[0] < lat < BOX[1] and BOX[2] < lng < BOX[3]):
-                    return self.send_json({"error": "That spot is outside Bass Coast."}, 400)
+                if not any(B[0] < lat < B[1] and B[2] < lng < B[3] for B in BOXES):
+                    return self.send_json({"error": "That spot is outside Bass Coast and the Mornington Peninsula."}, 400)
                 if not allow("s:" + who, 1, 120_000):
                     return self.send_json({"error": "Please wait a few minutes before sending another report."}, 429)
                 report = {"id": secrets.token_hex(6), "lat": round(lat, 5), "lng": round(lng, 5), "t": now_ms(), "gone": 0}

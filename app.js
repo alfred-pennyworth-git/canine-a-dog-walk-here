@@ -114,10 +114,66 @@
   const SWORD = { off: 'Off-lead', on: 'On lead', no: 'No dogs', ask: 'Check the signs' };
   const SLONG = { off: 'off-lead', on: 'on lead', no: 'no dogs', ask: 'check the signs' };
 
-  const dataRes = await fetch('data/places.json', { cache: 'no-cache' });
+  // ---- regions: each has its own places file, map file, towns and wording. Bass Coast is the default.
+  const REGIONS = {
+    bass: {
+      id: 'bass', name: 'Bass Coast', where: 'Bass Coast Shire', places: 'data/places.json', tides: 'data/tides.json',
+      map: 'data/map-20261230.pmtiles', mapMB: 10, box: { s: -38.95, n: -38.2, w: 145.0, e: 146.0 },
+      checkedWith: 'Bass Coast Shire Council, Phillip Island Nature Parks and Parks Victoria',
+      access: true, island: true,
+      towns: [
+        ['grantville', 'Grantville', [[-38.43, 145.51], [-38.39, 145.555]]],
+        ['corinella', 'Corinella & Coronet Bay', [[-38.445, 145.405], [-38.405, 145.45]]],
+        ['phillip', 'Phillip Island', [[-38.57, 145.09], [-38.44, 145.37]]],
+        ['sanremo', 'San Remo', [[-38.535, 145.35], [-38.515, 145.385]]],
+        ['wonthaggi', 'Wonthaggi', [[-38.63, 145.57], [-38.59, 145.62]]],
+        ['capepaterson', 'Cape Paterson', [[-38.685, 145.58], [-38.66, 145.625]]],
+        ['inverloch', 'Inverloch', [[-38.66, 145.68], [-38.625, 145.765]]]],
+      parts: [
+        ['cowes', 'Cowes', [[-38.49, 145.21], [-38.44, 145.28]]],
+        ['ventnor', 'Ventnor', [[-38.505, 145.14], [-38.445, 145.225]]],
+        ['rhyll', 'Rhyll', [[-38.50, 145.28], [-38.455, 145.32]]],
+        ['newhaven', 'Newhaven', [[-38.525, 145.34], [-38.50, 145.37]]],
+        ['woolamai', 'Cape Woolamai', [[-38.563, 145.274], [-38.497, 145.391]]], // set by eye: Surf Beach to San Remo
+        ['smiths', 'Smiths Beach', [[-38.515, 145.235], [-38.495, 145.27]]],
+        ['surf', 'Surf Beach & Sunderland Bay', [[-38.53, 145.275], [-38.505, 145.325]]]]
+    },
+    mp: {
+      id: 'mp', name: 'Mornington Peninsula', where: 'Mornington Peninsula Shire', places: 'data/places-mp.json', tides: null,
+      map: 'data/map-mp-20261230.pmtiles', mapMB: 12, box: { s: -38.60, n: -38.10, w: 144.60, e: 145.30 },
+      checkedWith: 'Mornington Peninsula Shire and Parks Victoria (national park rules only; the rest is not yet checked)',
+      access: false, island: false,
+      towns: [ // view boxes set by eye
+        ['portsea', 'Portsea & Sorrento', [[-38.36, 144.68], [-38.31, 144.76]]],
+        ['blairgowrie', 'Blairgowrie & Rye', [[-38.40, 144.76], [-38.35, 144.86]]],
+        ['rosebud', 'Rosebud & McCrae', [[-38.38, 144.88], [-38.33, 144.95]]],
+        ['dromana', 'Dromana & Safety Beach', [[-38.36, 144.95], [-38.31, 145.02]]],
+        ['mtmartha', 'Mount Martha', [[-38.30, 145.00], [-38.26, 145.05]]],
+        ['mornington', 'Mornington', [[-38.24, 145.02], [-38.19, 145.07]]],
+        ['mteliza', 'Mount Eliza', [[-38.20, 145.07], [-38.16, 145.12]]],
+        ['flinders', 'Flinders & Cape Schanck', [[-38.52, 144.88], [-38.45, 145.05]]],
+        ['balnarring', 'Balnarring & Somers', [[-38.41, 145.08], [-38.36, 145.20]]],
+        ['hastings', 'Hastings & Somerville', [[-38.32, 145.16], [-38.20, 145.25]]]],
+      parts: []
+    }
+  };
+  const REGION = REGIONS[store.get('region')] || REGIONS.bass;
+  // Things the phone remembers are kept per region (place ids repeat from one region to the next).
+  const RK = k => (REGION.id === 'bass' ? k : k + '-' + REGION.id);
+  const dataRes = await fetch(REGION.places, { cache: 'no-cache' });
   const fromCache = dataRes.headers.get('x-dogwalk-offline') === '1';
   const data = await dataRes.json();
-  const tides = await fetch('data/tides.json').then(r => (r.ok ? r.json() : null)).catch(() => null);
+  const tides = REGION.tides ? await fetch(REGION.tides).then(r => (r.ok ? r.json() : null)).catch(() => null) : null;
+  document.documentElement.dataset.region = REGION.id;
+  $('regions').innerHTML = '<span class="rlabel">Region</span>' + Object.values(REGIONS).map(r =>
+    `<button type="button" data-region="${r.id}" aria-pressed="${r.id === REGION.id}">${r.id === REGION.id ? svg('check') + ' ' : ''}${r.name}</button>`).join('');
+  $('regions').onclick = e => {
+    const b = e.target.closest('[data-region]');
+    if (!b || b.dataset.region === REGION.id) return;
+    store.set('region', b.dataset.region); location.reload();
+  };
+  for (const el of document.querySelectorAll('[data-region-name]')) el.textContent = REGION.name;
+  for (const el of document.querySelectorAll('[data-page="access"]')) if (!REGION.access) el.hidden = true;
   let planned = null; // epoch ms when looking at another time, else null
   const now = () => planned ?? Date.now();
   const say = msg => { $('announce').textContent = ''; setTimeout(() => { $('announce').textContent = msg; }, 50); };
@@ -165,7 +221,7 @@
   const ATTR = '<a href="https://protomaps.com" target="_blank" rel="noopener">Protomaps</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
   // The map of Bass Coast is one file on this site (data/map-*.pmtiles, see map.py), saved on the phone after
   // the first visit, so the map works with no signal and no map company sees where people look.
-  const MAPFILE = new URL('data/map-20261230.pmtiles', location.href).href;
+  const MAPFILE = new URL(REGION.map, location.href).href;
   const MAPCACHE = 'dogwalk-map';
   const LIGHTMAP = { background: '#ece5d6', earth: '#efe8da', water: '#9fd0d8', beach: '#f3e7c6', sand: '#ece2c8',
     park_a: '#d7e6d2', park_b: '#b3d8b0', wood_a: '#d3e3cc', wood_b: '#a9d0a0', scrub_a: '#d6e3d0', scrub_b: '#b2d4ad', pedestrian: '#e9e2d2' };
@@ -287,29 +343,13 @@
 
   // ---- town shortcuts: tap to zoom in (the button goes grey), tap again to zoom back out to all of Bass Coast.
   // One town can be the home map: the app then opens zoomed in on it.
-  const TOWNS = [
-    ['grantville', 'Grantville', [[-38.43, 145.51], [-38.39, 145.555]]],
-    ['corinella', 'Corinella & Coronet Bay', [[-38.445, 145.405], [-38.405, 145.45]]],
-    ['phillip', 'Phillip Island', [[-38.57, 145.09], [-38.44, 145.37]]],
-    ['sanremo', 'San Remo', [[-38.535, 145.35], [-38.515, 145.385]]],
-    ['wonthaggi', 'Wonthaggi', [[-38.63, 145.57], [-38.59, 145.62]]],
-    ['capepaterson', 'Cape Paterson', [[-38.685, 145.58], [-38.66, 145.625]]],
-    ['inverloch', 'Inverloch', [[-38.66, 145.68], [-38.625, 145.765]]],
-  ];
+  const TOWNS = REGION.towns;
   // Parts of Phillip Island: a row that opens under the island's button while the island (or a part) is picked.
-  const PARTS = [
-    ['cowes', 'Cowes', [[-38.49, 145.21], [-38.44, 145.28]]],
-    ['ventnor', 'Ventnor', [[-38.505, 145.14], [-38.445, 145.225]]],
-    ['rhyll', 'Rhyll', [[-38.50, 145.28], [-38.455, 145.32]]],
-    ['newhaven', 'Newhaven', [[-38.525, 145.34], [-38.50, 145.37]]],
-    ['woolamai', 'Cape Woolamai', [[-38.563, 145.274], [-38.497, 145.391]]], // set by eye: Surf Beach to San Remo
-    ['smiths', 'Smiths Beach', [[-38.515, 145.235], [-38.495, 145.27]]],
-    ['surf', 'Surf Beach & Sunderland Bay', [[-38.53, 145.275], [-38.505, 145.325]]],
-  ];
+  const PARTS = REGION.parts;
   const AREAS = [...TOWNS, ...PARTS];
   const townName = k => (AREAS.find(t => t[0] === k) || [])[1];
   const isPart = k => PARTS.some(t => t[0] === k);
-  let town = null, home = townName(store.get('home')) ? store.get('home') : null;
+  let town = null, home = townName(store.get(RK('home'))) ? store.get(RK('home')) : null;
   function drawTowns() {
     const sel = town ? townName(town) : null;
     const homeBtn = town
@@ -322,8 +362,8 @@
       `${k === home ? '<span class="vh"> (home map)</span>' : ''}</button>`;
     const island = town === 'phillip' || isPart(town);
     $('towns').innerHTML = TOWNS.map(t => btn(t, t[0] === town || (t[0] === 'phillip' && island))).join('') + homeBtn +
-      `<button type="button" class="nodog" data-nodog="all" aria-pressed="${nodog === 'all'}">${svg('ban')} No-dog coastline: all of Bass Coast</button>` +
-      (nodog === 'all' ? `<p class="nodognote">${NODOG_NOTE_ALL}</p>` : '');
+      (REGION.island ? `<button type="button" class="nodog" data-nodog="all" aria-pressed="${nodog === 'all'}">${svg('ban')} No-dog coastline: all of Bass Coast</button>` +
+      (nodog === 'all' ? `<p class="nodognote">${NODOG_NOTE_ALL}</p>` : '') : '');
     if (island) { // put the parts row straight after the line that holds the Phillip Island button
       const all = [...$('towns').children], pi = $('towns').querySelector('[data-town="phillip"]');
       const last = all.filter(b => b.offsetTop === pi.offsetTop).pop();
@@ -392,12 +432,12 @@
     if (b.dataset.town) {
       const k = b.dataset.town;
       // Tapping the picked one zooms back out: a part of the island goes back to the whole island,
-      // the island (while any part is picked) or a town goes back to all of Bass Coast.
+      // the island (while any part is picked) or a town goes back to the whole region.
       const again = k === town || (k === 'phillip' && isPart(town));
       const to = again ? (isPart(k) ? 'phillip' : null) : k;
       pickTown(to);
       say(to ? `Zoomed in on ${townName(to)}.${to === 'phillip' && !again ? ' Parts of the island are now listed under it.' : ''} Tap it again to zoom back out.`
-        : 'Showing all of Bass Coast.');
+        : `Showing all of ${REGION.name}.`);
       $('towns').querySelector(`[data-town="${k}"]`)?.focus();
       return;
     }
@@ -405,9 +445,9 @@
       if (home) { pickTown(home); say(`Zoomed in on ${townName(home)}, your home map.`); }
       else say('Pick a town first, then tap Set as home map to open the app there.');
     } else if (home === town) {
-      home = null; store.set('home', ''); drawTowns(); say('Home map removed. The app will open on all of Bass Coast.');
+      home = null; store.set(RK('home'), ''); drawTowns(); say(`Home map removed. The app will open on all of ${REGION.name}.`);
     } else {
-      home = town; store.set('home', town); drawTowns(); say(`The app will now open on ${townName(town)}.`);
+      home = town; store.set(RK('home'), town); drawTowns(); say(`The app will now open on ${townName(town)}.`);
     }
     $('towns').querySelector('[data-home]')?.focus();
   });
@@ -504,6 +544,7 @@
   ];
   let filter = 'all', shown = [];
   for (const [id, label] of FILTERS) {
+    if (id === 'easy' && !REGION.access) continue; // no access notes outside Bass Coast yet
     const b = document.createElement('button');
     b.type = 'button'; b.dataset.f = id;
     b.innerHTML = `<span class="l">${esc(label)}</span> <span class="n"></span>`;
@@ -752,11 +793,11 @@
 
   // ---- favourites (kept on this phone only)
   let favs = new Set();
-  try { favs = new Set(JSON.parse(store.get('favs') || '[]')); } catch {}
+  try { favs = new Set(JSON.parse(store.get(RK('favs')) || '[]')); } catch {}
   const isFav = p => favs.has(p.id);
   function toggleFav(p) {
     if (favs.has(p.id)) favs.delete(p.id); else favs.add(p.id);
-    store.set('favs', JSON.stringify([...favs]));
+    store.set(RK('favs'), JSON.stringify([...favs]));
     listKey = '';
     const b = $('fav');
     if (b) { b.setAttribute('aria-pressed', isFav(p)); b.querySelector('span').textContent = isFav(p) ? 'Saved' : 'Save'; }
@@ -909,7 +950,7 @@
   const nearestName = (lat, lng) => {
     let best = null, d = Infinity;
     for (const p of places) if (p.kind !== 'reserve') { const x = p.centre.distanceTo([lat, lng]); if (x < d) { d = x; best = p; } }
-    return best && d < 3000 ? `near ${best.name}` : 'in Bass Coast';
+    return best && d < 3000 ? `near ${best.name}` : `in ${REGION.name}`;
   };
   // Keys for the reports this phone sent, so it can remove its own at once (kept a day, like the reports).
   const mySnakes = () => { try { const m = JSON.parse(store.get('mysnakes') || '{}'); for (const k in m) if (Date.now() - m[k].t > 864e5) delete m[k]; return m; } catch { return {}; } };
@@ -935,9 +976,9 @@
     ? `<ul class="segs">${snakes.map(s => `<li class="st-no"><span class="dot"></span><span>${esc(nearestName(s.lat, s.lng))}, ${ago(s.t)} ` +
       `<button type="button" class="link" data-show="${s.lat},${s.lng}">Show</button> <button type="button" class="link" data-gone="${esc(s.id)}">${mySnakes()[s.id] ? 'Remove my report' : "It's gone"}</button></span></li>`).join('')}</ul>`
     : '<p class="meta">No snakes reported in the last 24 hours.</p>';
-  // Same box as the server (worker.js BOX). Distance in km from the box, 0 inside.
+  // Same boxes as the server (worker.js BOXES). Distance in km from the box, 0 inside.
   function snakeBoxKm(lat, lng) {
-    const B = { s: -38.95, n: -38.2, w: 145.0, e: 146.0 };
+    const B = REGION.box;
     const dy = lat < B.s ? B.s - lat : lat > B.n ? lat - B.n : 0;
     const dx = lng < B.w ? B.w - lng : lng > B.e ? lng - B.e : 0;
     return Math.hypot(dy * 111, dx * 111 * Math.cos(lat * Math.PI / 180));
@@ -1003,13 +1044,13 @@
     const list = data.vets.map(v => ({ ...v, name: VETFIX[v.name] || v.name, d: here ? here.distanceTo([v.lat, v.lng]) : null }))
       .sort((a, b) => (a.d ?? 0) - (b.d ?? 0) || a.name.localeCompare(b.name));
     return pageHead('steth', 'Vets') +
-      SEC('v1', 'Emergency, any hour', '<p><strong>Veterinary Referral Hospital, Dandenong</strong> (open 24 hours, every day): 36 Lonsdale St, Dandenong. About 90 minutes from most of Bass Coast.</p>' +
+      SEC('v1', 'Emergency, any hour', `<p><strong>Veterinary Referral Hospital, Dandenong</strong> (open 24 hours, every day): 36 Lonsdale St, Dandenong.${REGION.id === 'bass' ? ' About 90 minutes from most of Bass Coast.' : ' Phone before you set out.'}</p>` +
         `<div class="dactions">${tel('1300 385 874')}</div><p class="meta">Local clinics may have an after-hours number on their answering message.</p>`) +
-      SEC('v2', here ? 'Vets in Bass Coast, nearest first' : 'Vets in Bass Coast', `<ul class="vets">${list.map(v => `<li><strong>${esc(v.name)}</strong>` +
+      SEC('v2', here ? `Vets in ${REGION.name}, nearest first` : `Vets in ${REGION.name}`, `<ul class="vets">${list.map(v => `<li><strong>${esc(v.name)}</strong>` +
         `${v.addr ? `<span class="meta">${esc(v.addr)}</span>` : ''}${v.d != null ? `<span class="meta">${km(v.d)} away</span>` : ''}${v.hours ? `<span class="meta">${esc(v.hours)}</span>` : ''}` +
         `<div class="dactions">${v.phone ? tel(v.phone) : '<span class="meta">Phone not listed</span>'}<a class="btn" href="${dirTo(v.lat, v.lng, v.name)}"${android ? '' : ' target="_blank" rel="noopener"'}>${svg('nav')} Directions</a>` +
         `${copyBtn(v.lat, v.lng)}</div><p class="meta copymsg" role="status"></p></li>`).join('')}</ul>`) +
-      '<p class="meta">Clinic details from OpenStreetMap and clinic listings; phone first to check hours. Emergency hospital from emergencyvet.com.au.</p>';
+      '<p class="meta">Clinic details from OpenStreetMap and clinic listings; phone first to check hours.' + (REGION.id === 'mp' ? ' This list is short: OpenStreetMap does not list every clinic on the peninsula.' : '') + ' Emergency hospital from emergencyvet.com.au.</p>';
   }
   // Places named on the Access page: tapping one shows it on the map behind the page (approximate: not in OpenStreetMap).
   const ACCESS_SPOTS = {
@@ -1061,8 +1102,8 @@
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
   // WHATSNEW is shown once, in the "Updated" note, to people who had an older version. Leave it '' for no note.
-  const VERSION = '0.16.14', RELEASED = '2027-01-02';
-  const WHATSNEW = 'Install buttons for Android and iPhone, with the steps shown for each, and the no-dog coastline buttons keep your zoom.';
+  const VERSION = '0.17.0', RELEASED = '2027-01-02';
+  const WHATSNEW = 'New: the Mornington Peninsula. Pick your region at the top of the list. Only the national parks are confirmed so far; everything else there says check the signs.';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
     `&body=${encodeURIComponent(`What's wrong (what does the sign say?):\n\n\nPlace: ${p ? p.name + ' (' + p.id + ')' : ''}\nLink: ${location.href}`)}`;
@@ -1107,7 +1148,7 @@
     return sub;
   }
   async function syncAlerts() {
-    if (!alertsOn() || !pushOK() || Notification.permission !== 'granted') return;
+    if (REGION.id !== 'bass' || !alertsOn() || !pushOK() || Notification.permission !== 'granted') return; // alerts are for Bass Coast's seasonal rules only
     try {
       const sub = await subscription(true);
       const r = await fetch('api/alerts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sub: sub.toJSON(), items: alertItems() }) });
@@ -1234,8 +1275,8 @@
   function aboutPage() {
     return pageHead('info', 'About this app') +
       '<p class="pledge">No accounts, no cookies, no ads, no selling data, no tracking, no bullshit and no wombats.</p>' +
-      SEC('ab1', 'What it is', '<p>Canine a Dog Walk Here? Shows where dogs can go in Bass Coast Shire and when the rules change. It is unofficial, made by a resident, and is not Council advice.</p><p class="signwins"><strong>The sign at the entrance always wins.</strong></p>' +
-        `<p>Rules checked ${esc(data.checked)} against Bass Coast Shire Council, Phillip Island Nature Parks and Parks Victoria. Each place lists its sources.</p>` +
+      SEC('ab1', 'What it is', `<p>Canine a Dog Walk Here? Shows where dogs can go in ${REGION.where} and when the rules change. It is unofficial, made by a resident, and is not Council advice.</p><p class="signwins"><strong>The sign at the entrance always wins.</strong></p>` +
+        `<p>Rules checked ${esc(data.checked)} against ${REGION.checkedWith}. Each place lists its sources.</p>` +
         `<p class="meta">Version ${VERSION}, released ${new Date(RELEASED + 'T12:00:00+11:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Australia/Melbourne' })}</p>` +
         (CONTACT ? `<div class="dactions"><a class="btn" href="${reportUrl(null)}">${svg('flag')} Report a problem</a><button type="button" class="btn" data-page="suggest">${svg('pinplus')} Suggest a missing place</button><button type="button" class="btn" data-page="alerts">${svg('bell')} Alerts</button></div><p class="meta">Or email <a href="mailto:${CONTACT}">${esc(CONTACT)}</a></p>` : '<p class="meta">Reporting a problem by email is coming soon.</p>')) +
       SEC('abi', 'Install the app', '<p>It installs from your browser, not an app store, so there is nothing to sign up for. It gets its own icon, opens full screen and works offline.</p>' +
@@ -1248,7 +1289,7 @@
         '<li>Snake reports hold only the spot and the time, are public for 24 hours, then deleted. To stop spam, a scrambled code of your connection is kept for up to a day; it cannot be turned back into your internet address.</li>' +
         '<li>Favourites, text size and colours are stored on your phone only. If you turn on alerts, the server keeps your phone\'s notification address and the alert times and place names until you turn them off. Alerts travel through your phone\'s notification service (Google on Android, Apple on iPhone), encrypted so that service cannot read them.</li>' +
         '<li>Visits are counted with Cloudflare Web Analytics, which uses no cookies and does not follow you across sites.</li>' +
-        '<li>The map of Bass Coast comes from this site and is saved on your phone (about 10 MB) after your first visit, so it works with no signal. No map company sees where you look. Phones with Data Saver on skip saving it. Phones that cannot draw this map get plain OpenStreetMap pictures instead, loaded from OpenStreetMap\'s servers.</li>' +
+        '<li>The map of ' + REGION.name + ' comes from this site and is saved on your phone (about ' + REGION.mapMB + ' MB) after your first visit, so it works with no signal. No map company sees where you look. Phones with Data Saver on skip saving it. Phones that cannot draw this map get plain OpenStreetMap pictures instead, loaded from OpenStreetMap\'s servers.</li>' +
         `<li>The app is hosted by Cloudflare (a US company). Like any website host, it sees your internet address when you connect; the app does not keep it. Questions, or a request to delete something: <a href="mailto:${CONTACT}">${esc(CONTACT)}</a>.</li></ul>`) +
       SEC('abs', 'Source code', '<p>Canine a Dog Walk Here? is open source. Anyone can check how it works or reuse it: ' +
         '<a href="https://github.com/alfred-pennyworth-git/canine-a-dog-walk-here" target="_blank" rel="noopener">the code is on GitHub</a> ' +
@@ -1294,7 +1335,7 @@
           const { latitude: lat, longitude: lng, accuracy } = pos.coords;
           const out = snakeBoxKm(lat, lng);
           if (out > 0) { // the server refuses these; say where the phone thinks you are
-            $('snakemsg').textContent = `Your phone puts you about ${Math.round(out)} km outside Bass Coast` +
+            $('snakemsg').textContent = `Your phone puts you about ${Math.round(out)} km outside ${REGION.name}` +
               (accuracy ? ` (accurate to about ${accuracy >= 1000 ? Math.round(accuracy / 1000) + ' km' : Math.round(accuracy) + ' m'})` : '') +
               '. If that is wrong, pick the spot on the map instead.';
             return;
