@@ -1,0 +1,46 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Rule tests</title>
+<pre id="out">running…</pre>
+<script src="rules.js"></script>
+<script>
+// Open this page on the local server; every line should start with "ok".
+(async () => {
+  const R = DogRules, { rules } = await (await fetch('data/places.json', { cache: 'no-cache' })).json();
+  const at = s => { const [y, m, d, h, n] = s.split(/\D/).map(Number); return R.toEpoch(y, m, d, h * 60 + n); };
+  const cases = [
+    // rule, time now, state, next state, time of next change
+    ['pi_ban', '2027-01-05 08:00', 'on', 'no', '2027-01-05 10:00'],
+    ['pi_ban', '2027-01-05 12:00', 'no', 'on', '2027-01-05 17:00'],
+    ['pi_ban', '2027-01-05 23:00', 'no', 'on', '2027-01-06 07:00'],
+    ['pi_ban', '2027-04-30 21:00', 'no', 'on', '2027-05-01 00:00'],
+    ['pi_ban', '2027-06-01 12:00', 'on', 'no', '2027-12-01 00:00'],
+    ['pi_10_6', '2027-01-31 12:00', 'on', 'off', '2027-01-31 18:00'],
+    ['pi_10_6', '2027-02-10 12:00', 'off', 'on', '2027-03-26 10:00'],
+    ['sum_10_6', '2027-03-27 12:00', 'off', 'on', '2027-12-01 10:00'],
+    ['inv_ban', '2027-03-26 12:00', 'no', 'on', '2027-03-26 18:00'],
+    ['inv_ban', '2027-04-12 12:00', 'on', 'no', '2027-12-01 09:00'],
+    ['cp_off', '2027-02-10 12:00', 'no', 'off', '2027-02-10 18:00'],
+    ['cp_off', '2027-01-10 08:00', 'off', 'no', '2027-01-10 09:00'],
+    ['wondog', '2027-01-03 10:00', 'no', 'off', '2027-01-03 12:00'],     // Sunday
+    ['wondog', '2027-01-06 17:45', 'no', 'off', '2027-01-06 18:30'],     // Wednesday, daylight saving
+    ['wondog', '2027-06-02 17:45', 'off', 'no', '2027-06-06 09:00'],     // Wednesday, no daylight saving
+    // Past the school-holiday table: no guessing, "check the signs".
+    ['inv_ban', '2031-04-10 12:00', 'ask', 'on', '2031-04-10 18:00'],
+    ['pi_10_6', '2031-04-10 12:00', 'ask', 'off', '2031-04-10 18:00'],
+    ['inv_ban', '2025-04-10 08:00', 'on', 'ask', '2025-04-10 09:00'],
+  ];
+  let bad = 0;
+  const lines = cases.map(([rule, now, state, next, when]) => {
+    const s = R.status(rules[rule], at(now));
+    const ok = s.state === state && s.next === next && s.at === at(when);
+    if (!ok) bad++;
+    return `${ok ? 'ok  ' : 'FAIL'} ${rule} ${now} -> ${s.state} then ${s.next} at ${new Date(s.at).toISOString()}`;
+  });
+  // Daylight saving ends 4 April 2027: 7pm 3 April to 7am 4 April is 13 real hours.
+  const span = (R.toEpoch(2027, 4, 4, 420) - R.toEpoch(2027, 4, 3, 1140)) / 3600e3;
+  if (span !== 13) bad++;
+  lines.push(`${span === 13 ? 'ok  ' : 'FAIL'} daylight saving night is ${span} h`);
+  document.getElementById('out').textContent = lines.join('\n') + `\n\n${bad ? bad + ' FAILED' : 'All passed'}`;
+})();
+</script>

@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Canine a Dog Walk Here?",
+  "short_name": "Dog Walk?",
+  "description": "Where dogs can go in Bass Coast, and until when.",
+  "lang": "en-AU",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fbfaf6",
+  "theme_color": "#1d4e3f",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

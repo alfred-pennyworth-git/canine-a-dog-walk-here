@@ -1,0 +1,1105 @@
+(async function () {
+  const R = window.DogRules;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const store = {
+    get: k => { try { return localStorage.getItem(k); } catch { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }
+  };
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const wide = matchMedia('(min-width: 900px)');
+  const darkPref = matchMedia('(prefers-color-scheme: dark)');
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const android = /Android/.test(navigator.userAgent);
+
+  // ---- icons (Lucide, ISC licence)
+  const P = {
+    dog: '<path d="M11.25 16.25h1.5L12 17z"/><path d="M16 14v.5"/><path d="M4.42 11.247A13.2 13.2 0 0 0 4 14.556C4 18.728 7.582 21 12 21s8-2.272 8-6.444a11.7 11.7 0 0 0-.493-3.309"/><path d="M8 14v.5"/><path d="M8.5 8.5c-.384 1.05-1.083 2.028-2.344 2.5-1.931.722-3.576-.297-3.656-1-.113-.994 1.177-6.53 4-7 1.923-.321 3.651.845 3.651 2.235A7.5 7.5 0 0 1 14 5.277c0-1.39 1.844-2.598 3.767-2.277 2.823.47 4.113 6.006 4 7-.08.703-1.725 1.722-3.656 1-1.261-.472-1.855-1.45-2.239-2.5"/>',
+    paw: '<circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045q-.64-2.065-2.7-2.705A3.5 3.5 0 0 1 5.5 10Z"/>',
+    waves: '<path d="M2 12q2.5 2 5 0t5 0 5 0 5 0"/><path d="M2 19q2.5 2 5 0t5 0 5 0 5 0"/><path d="M2 5q2.5 2 5 0t5 0 5 0 5 0"/>',
+    trees: '<path d="M10 10v.2A3 3 0 0 1 8.9 16H5a3 3 0 0 1-1-5.8V10a3 3 0 0 1 6 0"/><path d="M7 16v6"/><path d="M13 19v3"/><path d="M12 19h8.3a1 1 0 0 0 .7-1.7L18 14h.3a1 1 0 0 0 .7-1.7L16 9h.2a1 1 0 0 0 .8-1.7L13 3l-1.4 1.5"/>',
+    walk: '<path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0"/><path d="M16 17h4"/><path d="M4 13h4"/>',
+    coffee: '<path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/>',
+    bird: '<path d="M16 7h.01"/><path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20"/><path d="m20 7 2 .5-2 .5"/><path d="M10 18v3"/><path d="M14 17.75V21"/><path d="M7 18a6 6 0 0 0 3.84-10.61"/>',
+    ban: '<circle cx="12" cy="12" r="10"/><path d="M4.929 4.929 19.07 19.071"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    lead: '<path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/>',
+    help: '<circle cx="12" cy="12" r="10"/><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5"/><path d="M12 17h.01"/>',
+    locate: '<line x1="2" x2="5" y1="12" y2="12"/><line x1="19" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="5"/><line x1="12" x2="12" y1="19" y2="22"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/>',
+    search: '<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+    moon: '<path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>',
+    auto: '<path d="M12 2v2"/><path d="M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715"/><path d="M16 12a4 4 0 0 0-4-4"/><path d="m19 5-1.256 1.256"/><path d="M20 12h2"/>',
+    text: '<path d="m15 16 2.536-7.328a1.02 1.02 1 0 1 1.928 0L22 16"/><path d="M15.697 14h5.606"/><path d="m2 16 4.039-9.69a.5.5 0 0 1 .923 0L11 16"/><path d="M3.304 13h6.392"/>',
+    back: '<path d="m15 18-6-6 6-6"/>',
+    calendar: '<path d="M16 2v3"/><path d="M17 15.5v1.7l1 .625"/><path d="M21 8.936V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.935"/><path d="M3 9h9.873"/><path d="M8 2v3"/><circle cx="17" cy="17" r="5"/>',
+    nav: '<path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z"/>',
+    timer: '<line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/>',
+    share: '<path d="M12 2v13"/><path d="m16 6-4-4-4 4"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>',
+    star: '<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"/>',
+    phone: '<path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/>',
+    alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+    droplet: '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7"/>',
+    trash: '<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+    car: '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>',
+    umbrella: '<path d="M12 13v7a2 2 0 0 0 4 0"/><path d="M12 2v2"/><path d="M20.992 13a1 1 0 0 0 .97-1.274 10.284 10.284 0 0 0-19.923 0A1 1 0 0 0 3 13z"/>',
+    access: '<path d="M13.76 17.5a5 5 0 0 0-6.88-6"/><path d="M18 19v-5.78a1 1 0 0 0-1.196-.98L13 13"/><path d="M4.24 14.5a5 5 0 0 0 6.88 6"/><path d="m5 8 2.527-2.527a1 1 0 0 1 1.091-.215l4.802 2a.5.5 0 0 1 .215.753L11.14 11.5"/><circle cx="16" cy="4" r="1" fill="currentColor"/>',
+    info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+    flag: '<path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/>',
+    steth: '<path d="M11 2v2"/><path d="M5 2v2"/><path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/><path d="M8 15a6 6 0 0 0 12 0v-3"/><circle cx="20" cy="10" r="2"/>',
+    toilet: '<path d="M7 12h13a1 1 0 0 1 1 1 5 5 0 0 1-5 5h-.598a.5.5 0 0 0-.424.765l1.544 2.47a.5.5 0 0 1-.424.765H5.402a.5.5 0 0 1-.424-.765L7 18"/><path d="M8 18a5 5 0 0 1-5-5V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8"/>',
+    fence: '<path d="M4 3 2 5v15c0 .6.4 1 1 1h2c.6 0 1-.4 1-1V5Z"/><path d="M6 8h4"/><path d="M6 18h4"/><path d="m12 3-2 2v15c0 .6.4 1 1 1h2c.6 0 1-.4 1-1V5Z"/><path d="M14 8h4"/><path d="M14 18h4"/><path d="m20 3-2 2v15c0 .6.4 1 1 1h2c.6 0 1-.4 1-1V5Z"/>',
+    pinplus: '<path d="M19.914 11.105A7 7 0 0 0 20 10a8 8 0 0 0-16 0c0 4.993 5.539 10.193 7.399 11.799a1 1 0 0 0 1.202 0 32 32 0 0 0 .824-.738"/><circle cx="12" cy="10" r="3"/><path d="M16 18h6"/><path d="M19 15v6"/>',
+    bell: '<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>'
+  };
+  const svg = name => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${P[name]}</svg>`;
+  for (const el of document.querySelectorAll('[data-icon]')) el.insertAdjacentHTML('afterbegin', svg(el.dataset.icon));
+
+  const KIND = { beach: 'Beaches', offpark: 'Dog parks', walk: 'Walks', park: 'Parks', venue: 'Cafes & pubs', reserve: 'Reserves' };
+  const KIND1 = { beach: 'Beach', offpark: 'Dog park', walk: 'Walk', park: 'Park', venue: 'Cafe or pub', reserve: 'Reserve' };
+  const KICON = { beach: 'waves', offpark: 'dog', walk: 'walk', park: 'trees', venue: 'coffee', reserve: 'bird' };
+  const SICON = { off: 'check', on: 'lead', no: 'ban', ask: 'help' };
+  const SWORD = { off: 'Off-lead', on: 'On lead', no: 'No dogs', ask: 'Check the signs' };
+  const SLONG = { off: 'off-lead', on: 'on lead', no: 'no dogs', ask: 'check the signs' };
+
+  const dataRes = await fetch('data/places.json', { cache: 'no-cache' });
+  const fromCache = dataRes.headers.get('x-dogwalk-offline') === '1';
+  const data = await dataRes.json();
+  const tides = await fetch('data/tides.json').then(r => (r.ok ? r.json() : null)).catch(() => null);
+  let planned = null; // epoch ms when looking at another time, else null
+  const now = () => planned ?? Date.now();
+  const say = msg => { $('announce').textContent = ''; setTimeout(() => { $('announce').textContent = msg; }, 50); };
+
+  // ---- text size and colour theme
+  const SIZES = [100, 112.5, 125, 150], SIZE_NAMES = ['normal', 'large', 'larger', 'largest'];
+  let size = Math.min(+store.get('size') || 0, 3);
+  function applySize() {
+    document.documentElement.style.fontSize = SIZES[size] + '%';
+    $('textsize').setAttribute('aria-label', `Text size: ${SIZE_NAMES[size]}. Make ${size === 3 ? 'normal' : 'bigger'}`);
+    $('textsize').title = 'Text size';
+  }
+  $('textsize').onclick = () => {
+    size = (size + 1) % SIZES.length; store.set('size', size); applySize(); snapTo(snap, false);
+    say(`Text size ${SIZE_NAMES[size]}`);
+  };
+  applySize();
+
+  const THEMES = ['light', 'dark', 'auto']; // light by default; the button steps to dark, then same-as-phone
+  let theme = THEMES.includes(store.get('theme')) ? store.get('theme') : 'light';
+  const isDark = () => theme === 'dark' || (theme === 'auto' && darkPref.matches);
+  let colour = {};
+  function applyTheme() {
+    if (theme === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = theme;
+    const css = getComputedStyle(document.documentElement);
+    colour = Object.fromEntries(['off', 'on', 'no', 'ask', 'casing', 'brand-2'].map(k => [k, css.getPropertyValue('--' + k).trim()]));
+    const b = $('theme');
+    b.innerHTML = svg(theme === 'auto' ? 'auto' : theme === 'dark' ? 'moon' : 'sun');
+    b.setAttribute('aria-label', `Colours: ${theme === 'auto' ? 'same as phone' : theme}. Change`);
+    b.title = 'Light or dark';
+    document.querySelector('meta[name="theme-color"]').content = isDark() ? '#0a3c42' : '#0e5c63';
+  }
+  $('theme').onclick = () => {
+    theme = THEMES[(THEMES.indexOf(theme) + 1) % 3]; store.set('theme', theme);
+    applyTheme(); setBase(); repaintAll();
+    say(`Colours: ${theme === 'auto' ? 'same as phone' : theme}`);
+  };
+  darkPref.addEventListener('change', () => { if (theme === 'auto') { applyTheme(); setBase(); repaintAll(); } });
+  applyTheme();
+
+  // ---- map
+  const map = window.dogMap = L.map('map', { zoomSnap: 0.25, attributionControl: false, zoomControl: !matchMedia('(pointer: coarse)').matches });
+  L.control.attribution({ position: 'topright', prefix: false }).addTo(map);
+  const ATTR = '<a href="https://protomaps.com" target="_blank" rel="noopener">Protomaps</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+  // The map of Bass Coast is one file on this site (data/map-*.pmtiles, see map.py), saved on the phone after
+  // the first visit, so the map works with no signal and no map company sees where people look.
+  const MAPFILE = new URL('data/map-20261230.pmtiles', location.href).href;
+  const MAPCACHE = 'dogwalk-map';
+  const LIGHTMAP = { background: '#ece5d6', earth: '#efe8da', water: '#9fd0d8', beach: '#f3e7c6', sand: '#ece2c8',
+    park_a: '#d7e6d2', park_b: '#b3d8b0', wood_a: '#d3e3cc', wood_b: '#a9d0a0', scrub_a: '#d6e3d0', scrub_b: '#b2d4ad', pedestrian: '#e9e2d2' };
+  const DARKMAP = { background: '#14252a', earth: '#15262b', water: '#0b2d36', beach: '#2a2a23', sand: '#25251f',
+    park_a: '#16302a', park_b: '#1a382f', wood_a: '#172e28', wood_b: '#1a352d', scrub_a: '#172e29', scrub_b: '#1a342d', pedestrian: '#1a2b30' };
+  let pmtilesOn = false;
+  function mapStyle() {
+    if (!pmtilesOn) { maplibregl.addProtocol('pmtiles', new pmtiles.Protocol().tile); pmtilesOn = true; }
+    const dark = isDark(), assets = new URL('vendor/', location.href).href;
+    return { version: 8, glyphs: assets + 'fonts/{fontstack}/{range}.pbf', sprite: assets + 'sprites/' + (dark ? 'dark' : 'light'),
+      sources: { protomaps: { type: 'vector', url: 'pmtiles://' + MAPFILE, attribution: ATTR } },
+      layers: basemaps.layers('protomaps', { ...basemaps.namedFlavor(dark ? 'dark' : 'light'), ...(dark ? DARKMAP : LIGHTMAP) }, { lang: 'en' }) };
+  }
+  async function saveMapForOffline() {
+    try {
+      if (!('caches' in window) || navigator.connection?.saveData) return;
+      const c = await caches.open(MAPCACHE);
+      for (const k of await c.keys()) if (k.url !== MAPFILE) await c.delete(k); // an older map file
+      if (await c.match(MAPFILE)) return;
+      const r = await fetch(MAPFILE);
+      if (r.status === 200 && (r.headers.get('content-type') || '').match(/octet|pmtiles|application/)) await c.put(MAPFILE, r);
+    } catch { /* try again next visit */ }
+  }
+  const webgl = (() => { try { const c = document.createElement('canvas'); return !!c.getContext('webgl2'); } catch { return false; } })();
+  let base = null;
+  function setBase() {
+    if (window.maplibregl && L.maplibreGL && window.pmtiles && window.basemaps && webgl) {
+      const style = mapStyle();
+      if (base) base.getMaplibreMap()?.setStyle(style);
+      else {
+        base = L.maplibreGL({ style, attribution: ATTR }).addTo(map);
+        base.getMaplibreMap()?.on('error', e => { if (e.sourceId || /pmtiles|fetch|network/i.test(String(e.error?.message))) $('mapnote').hidden = false; });
+        base.getMaplibreMap()?.on('idle', () => { $('mapnote').hidden = true; });
+      }
+    } else if (!base) { // no WebGL: plain picture tiles
+      map.getContainer().classList.add('raster');
+      base = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      }).addTo(map);
+    }
+  }
+  setBase();
+  if (pmtilesOn) setTimeout(saveMapForOffline, 8000); // after the first screen, so it never slows opening
+  const edge = L.polyline(data.boundary, { color: colour['brand-2'], weight: 2, dashArray: '2 7', opacity: .7, interactive: false }).addTo(map);
+
+  // ---- the sheet that holds the list (phone); a side panel on wide screens
+  const sheet = $('sheet'), handle = $('handle');
+  let snap = 0;
+  const snaps = () => { const H = $('main').clientHeight; return [Math.round(Math.min(H * .36, H - 120)), Math.round(H * .6), H - 6]; };
+  const sheetH = () => wide.matches ? 0 : snaps()[snap];
+  function setSheet(h) { document.documentElement.style.setProperty('--sheet-h', h + 'px'); }
+  function snapTo(i, announce = true) {
+    if (wide.matches) return;
+    snap = i; setSheet(snaps()[i]);
+    const full = i === 2;
+    handle.setAttribute('aria-expanded', full);
+    if (announce && i !== 1) say(full ? 'List expanded' : 'Map shown');
+  }
+  let drag = null, dragged = false;
+  handle.addEventListener('pointerdown', e => {
+    if (wide.matches) return;
+    drag = { y: e.clientY, h: sheet.getBoundingClientRect().height }; dragged = false;
+    handle.setPointerCapture(e.pointerId); sheet.classList.add('dragging');
+  });
+  handle.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dy = drag.y - e.clientY;
+    if (Math.abs(dy) > 5) dragged = true;
+    const s = snaps();
+    setSheet(Math.max(s[0] * .7, Math.min(s[2], drag.h + dy)));
+  });
+  const endDrag = () => {
+    if (!drag) return;
+    sheet.classList.remove('dragging');
+    const h = sheet.getBoundingClientRect().height, s = snaps();
+    drag = null;
+    if (!dragged) return;
+    let best = 0;
+    s.forEach((v, i) => { if (Math.abs(v - h) < Math.abs(s[best] - h)) best = i; });
+    snapTo(best);
+  };
+  handle.addEventListener('pointerup', endDrag);
+  handle.addEventListener('pointercancel', endDrag);
+  handle.addEventListener('click', () => { if (dragged) { dragged = false; return; } snapTo(snap === 2 ? 0 : 2); });
+  addEventListener('resize', () => snapTo(snap, false));
+  wide.addEventListener('change', () => { snapTo(snap, false); map.invalidateSize(); });
+  snapTo(0, false);
+
+  // Fit the map to an area, leaving room for the sheet.
+  const pad = () => ({ paddingTopLeft: [24, 24], paddingBottomRight: [24, 24 + sheetH()] });
+  const fly = (bounds, maxZoom = 15) => map.fitBounds(bounds, { ...pad(), maxZoom, animate: !reduceMotion.matches });
+  map.fitBounds(edge.getBounds(), { ...pad(), animate: false });
+
+  // ---- places
+  const places = data.places.map(p => ({ ...p, r: data.rules[p.rule] }));
+  const byId = Object.create(null);
+  for (const p of places) byId[p.id] = p;
+  const place = id => (typeof id === 'string' && Object.hasOwn(byId, id) ? byId[id] : null);
+  for (const p of places) {
+    p.timed = !!p.r.windows;
+    if (p.geom === 'point') {
+      p.layer = L.marker(p.coords[0], { keyboard: true, title: p.name, riseOnHover: true });
+      p.centre = L.latLng(p.coords[0]);
+    } else {
+      const longest = p.coords.reduce((a, b) => b.length > a.length ? b : a);
+      if (p.geom === 'line') {
+        p.casing = L.polyline(p.coords, { interactive: false, lineCap: 'round' });
+        p.layer = L.polyline(p.coords, { lineCap: 'round' });
+        p.centre = L.latLng(longest[Math.floor(longest.length / 2)]);
+      } else {
+        p.layer = L.polygon(p.coords);
+        p.centre = L.latLngBounds(longest).getCenter();
+      }
+    }
+    p.layer.on('click', () => open(p));
+    if (p.timed) p.chip = L.marker(p.centre, { zIndexOffset: 1000, keyboard: false }).on('click', () => open(p));
+  }
+
+  function refresh(p, t) {
+    if (!p.st || t < p.from || (p.st.at && t >= p.st.at)) {
+      p.st = R.status(p.r, t);
+      p.from = t;
+    }
+  }
+  const pad2 = n => String(n).padStart(2, '0');
+  // Cards drop the seconds when the change is an hour or more away.
+  const cd = (ms, short) => { const s = R.countdown(ms); return short && ms >= 3600e3 ? s.replace(/ \d+s$/, '') : s; };
+  function countLine(p, t, short) {
+    const w = R.words(p.st);
+    return w.lead ? `${w.lead} ${cd(p.st.at - t, short)}` : 'No change coming';
+  }
+  const when = at => new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Melbourne', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(at);
+  const km = m => m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0)} km`;
+
+  // Hooded plovers breed from August to March.
+  const nesting = t => [8, 9, 10, 11, 12, 1, 2, 3].includes(R.wall(t).month);
+
+  // ---- painting map layers (only when something changed, so keyboard focus on pins survives)
+  let current = null;
+  function paint(p) {
+    const s = p.st.state, sel = p === current, key = `${s}|${sel}|${theme}|${isDark()}`;
+    if (p.painted === key) return;
+    p.painted = key;
+    const c = colour[s];
+    if (p.geom === 'point') {
+      p.layer.setIcon(L.divIcon({
+        className: `pin st-${s}${sel ? ' sel' : ''}`, iconSize: [36, 36],
+        html: `${svg(KICON[p.kind])}<span class="vh">${esc(p.name)}: ${SWORD[s]}</span>`
+      }));
+    } else if (p.geom === 'line') {
+      const w = p.kind === 'walk' ? 4 : 7;
+      p.casing.setStyle({ color: colour.casing, weight: w + 5 + (sel ? 4 : 0), opacity: .95 });
+      p.layer.setStyle({ color: c, weight: w + (sel ? 4 : 0), opacity: 1, dashArray: s === 'no' ? '10 10' : s === 'ask' ? '1 9' : null });
+    } else {
+      const big = p.kind === 'reserve';
+      p.layer.setStyle({
+        color: c, weight: (big ? 1.5 : p.kind === 'beach' ? 5 : 2.5) + (sel ? 3 : 0),
+        fillColor: c, fillOpacity: big ? .16 : .32, opacity: .95, dashArray: s === 'no' ? '6 6' : s === 'ask' ? '1 6' : null
+      });
+    }
+    if (p.chip) p.chip.setIcon(L.divIcon({ className: 'chipwrap', iconSize: null, html: `<span class="chip st-${s}">${svg(SICON[s])}<span></span></span>` }));
+  }
+  function repaintAll() {
+    edge.setStyle({ color: colour['brand-2'] });
+    for (const p of places) p.painted = null;
+    render();
+  }
+
+  // ---- filters
+  const FILTERS = [
+    ['all', 'Everything', () => true],
+    ['fav', 'Favourites', p => favs.has(p.id)],
+    ['off', 'Off-lead now', p => p.st.state === 'off'],
+    ['open', 'Dogs OK now', p => p.st.state === 'off' || p.st.state === 'on'],
+    ['timed', 'Changing times', p => p.timed],
+    ...['beach', 'offpark', 'walk', 'park', 'venue'].map(k => [k, KIND[k], p => p.kind === k]),
+    ['easy', 'Easier access', p => p.easy],
+    ['closed', 'No dogs now', p => p.st.state === 'no']
+  ];
+  let filter = 'all', shown = [];
+  for (const [id, label] of FILTERS) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.f = id;
+    b.innerHTML = `<span class="l">${esc(label)}</span> <span class="n"></span>`;
+    b.setAttribute('aria-pressed', id === filter);
+    b.onclick = () => {
+      filter = id;
+      for (const x of $('filters').children) x.setAttribute('aria-pressed', x.dataset.f === id);
+      render();
+      say(`${label}: ${shown.length} places`);
+    };
+    $('filters').append(b);
+  }
+  $('search').oninput = () => render();
+
+  // ---- distance from the person, once they ask
+  let here = null, me = null;
+  function distanceTo(p) {
+    let best = Infinity;
+    for (const ring of p.coords) for (const c of (typeof ring[0] === 'number' ? [ring] : ring)) best = Math.min(best, here.distanceTo(c));
+    return best;
+  }
+  $('locate').onclick = () => {
+    $('locate').classList.add('busy');
+    say('Finding where you are');
+    map.locate({ setView: false, enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+  };
+  map.on('locationfound', e => {
+    $('locate').classList.remove('busy');
+    here = e.latlng;
+    for (const p of places) p.dist = distanceTo(p);
+    me?.remove();
+    me = L.marker(here, { icon: L.divIcon({ className: 'me', iconSize: null, html: '' }), keyboard: false, interactive: false, zIndexOffset: 2000 }).addTo(map);
+    fly(here.toBounds(3000), 14);
+    render();
+    const near = places.filter(p => p.st.state === 'off' || p.st.state === 'on').sort((a, b) => a.dist - b.dist)[0];
+    say(`Found you. Places are now sorted nearest first.${near ? ` Nearest place for dogs: ${near.name}, ${km(near.dist)}.` : ''}`);
+  });
+  map.on('locationerror', () => {
+    $('locate').classList.remove('busy');
+    say('Your location is not available. Allow location for this app in your phone settings.');
+    $('locerr')?.remove();
+    $('summary').insertAdjacentHTML('afterend', '<p class="notice" id="locerr">Your location is not available. Allow location for this app in your phone\'s settings, then try again.</p>');
+    setTimeout(() => $('locerr')?.remove(), 8000);
+  });
+
+  // ---- list
+  function card(p, t) {
+    const w = R.words(p.st), sep = '<span class="vh">, </span>';
+    const where = [p.town || KIND1[p.kind], p.dist != null ? km(p.dist) + ' away' : ''].filter(Boolean).join(' · ');
+    return `<li><button type="button" class="card st-${p.st.state}" data-id="${p.id}" data-st="${p.st.state}">` +
+      `<span class="kicon">${svg(KICON[p.kind])}</span><span class="cbody">` +
+      `<span class="name">${isFav(p) ? `<span class="favstar">${svg('star')}</span><span class="vh">Favourite: </span>` : ''}${esc(p.name)}</span>${sep}<span class="meta">${esc(where)}</span>${sep}` +
+      `<span class="pill">${svg(SICON[p.st.state])}${w.head}</span>` +
+      (p.timed && p.st.at ? `${sep}<span class="count" data-count="${p.id}" data-short>${countLine(p, t, true)}</span>` : '') +
+      `</span></button></li>`;
+  }
+
+  function render() {
+    const t = now();
+    places.forEach(p => refresh(p, t));
+    $('plover').hidden = !nesting(t);
+    $('snakeseason').hidden = ![9, 10, 11, 12, 1, 2, 3, 4].includes(R.wall(t).month);
+    const sh = seasonHTML(t);
+    if ($('season').innerHTML !== sh) $('season').innerHTML = sh;
+
+    const test = FILTERS.find(f => f[0] === filter)[2];
+    const q = $('search').value.trim().toLowerCase();
+    const match = p => !q || `${p.name} ${p.town || ''} ${KIND[p.kind]}`.toLowerCase().includes(q);
+    shown = places.filter(p => test(p) && match(p));
+    for (const b of $('filters').children) {
+      const f = FILTERS.find(x => x[0] === b.dataset.f)[2];
+      b.querySelector('.n').textContent = places.filter(p => f(p) && match(p)).length;
+      const label = FILTERS.find(x => x[0] === b.dataset.f)[1];
+      b.querySelector('.l').textContent = planned ? label.replace(/ now$/, ' then') : label;
+    }
+    const set = new Set(shown);
+    for (const p of places) {
+      if (set.has(p) || p === current) {
+        paint(p);
+        p.casing?.addTo(map);
+        p.layer.addTo(map);
+      } else { p.casing?.remove(); p.layer.remove(); }
+    }
+    // Big areas underneath so beaches and pins stay tappable; the chosen place on top.
+    for (const p of shown) if (p.kind === 'reserve') p.layer.bringToBack();
+    for (const p of shown) if (p.geom === 'line') { p.casing.bringToFront(); p.layer.bringToFront(); }
+    if (current && current.geom !== 'point') { current.casing?.bringToFront(); current.layer.bringToFront(); }
+    chips();
+
+    const near = here ? (a, b) => a.dist - b.dist : (a, b) => a.name.localeCompare(b.name);
+    const rest = shown.filter(p => !isFav(p));
+    const timed = rest.filter(p => p.timed).sort((a, b) => (a.st.at ?? Infinity) - (b.st.at ?? Infinity));
+    const groups = [['Favourites', shown.filter(isFav).sort(near)], ['Changing times', timed]];
+    for (const k of Object.keys(KIND)) groups.push([KIND[k], rest.filter(p => !p.timed && p.kind === k).sort(near)]);
+    const used = groups.filter(g => g[1].length);
+    const key = used.map(([title, items]) => title + ':' + items.map(p => p.id + (p.st.at ? '' : '!')).join(',')).join('|') + (here ? '|near' : '');
+    if (key === listKey) {
+      for (const p of shown) {
+        const b = $('list').querySelector(`[data-id="${p.id}"]`);
+        if (!b || b.dataset.st === p.st.state) continue;
+        b.dataset.st = p.st.state;
+        b.className = `card st-${p.st.state}`;
+        b.querySelector('.pill').innerHTML = svg(SICON[p.st.state]) + R.words(p.st).head;
+      }
+    } else {
+      const focusId = document.activeElement?.closest?.('#list [data-id]')?.dataset.id;
+      listKey = key;
+      $('list').innerHTML = used.map(([title, items]) =>
+        `<li><h3>${title} <span class="vh">(${items.length} places)</span>${title === 'Favourites' ? ` <button type="button" class="link small" data-page="alerts">${svg('bell')} Alerts</button>` : ''}</h3></li>` + items.map(p => card(p, t)).join('')).join('') ||
+        `<li class="empty">${svg('paw')}No places match. Try another filter or search.<br><button type="button" class="link" data-page="suggest">Suggest a place we've missed</button></li>`;
+      if (focusId) $('list').querySelector(`[data-id="${focusId}"]`)?.focus({ preventScroll: true });
+    }
+    summarise(t);
+    if (current) { $('dstatus').innerHTML = statusHTML(current, t); if ($('dtides')) $('dtides').innerHTML = tideHTML(current, t); }
+    renderedDay = dayOf(t);
+    tick();
+  }
+  let listKey = '', renderedDay = 0;
+  const dayOf = t => { const w = R.wall(t); return w.year * 1e4 + w.month * 100 + w.day; };
+  function summarise(t) {
+    const n = s => places.filter(p => p.st.state === s).length;
+    const soon = places.filter(p => p.st.at && p.st.at - t < 3 * 3600e3).length;
+    const text = `${planned ? 'At ' + esc(when(t)) : 'Right now'}: <strong>${n('off')}</strong> places off-lead and <strong>${n('on')}</strong> on lead.` +
+      (soon ? ` <strong>${soon}</strong> change in the next 3 hours.` : '');
+    if ($('summary').innerHTML !== text) $('summary').innerHTML = text;
+  }
+
+  // Countdown chips on the map, only once zoomed in enough not to pile up.
+  function chips() {
+    const show = map.getZoom() >= 12.5, set = new Set(shown);
+    for (const p of places) if (p.chip) {
+      if (show && (set.has(p) || p === current)) p.chip.addTo(map); else p.chip.remove();
+    }
+  }
+  map.on('zoomend', () => { chips(); tick(); });
+
+  function tick() {
+    const t = now();
+    const put = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+    put($('clock'), (planned ? 'Showing ' : '') + when(t));
+    for (const el of document.querySelectorAll('[data-count]')) put(el, countLine(byId[el.dataset.count], t, el.hasAttribute('data-short')));
+    for (const p of current && !shown.includes(current) ? [...shown, current] : shown) {
+      const span = p.chip?.getElement()?.querySelector('.chip > span');
+      if (span) put(span, p.st.at ? `${SWORD[p.st.state]} · ${cd(p.st.at - t, true).split(' ').slice(0, 2).join(' ')}` : SWORD[p.st.state]);
+    }
+    const mark = document.querySelector('.nowmark');
+    if (mark) { const w = R.wall(t); mark.style.left = ((w.hour * 60 + w.minute) / 14.4) + '%'; }
+  }
+
+  // ---- place detail
+  const clock12 = m => {
+    if (m === 0 || m === 1440) return 'midnight';
+    if (m === 720) return 'midday';
+    const h = Math.floor(m / 60), mm = m % 60;
+    return `${(h % 12) || 12}${mm ? ':' + pad2(mm) : ''} ${h < 12 ? 'am' : 'pm'}`;
+  };
+  function dayPlan(p, t) {
+    const w = R.wall(t), segs = [];
+    for (let m = 0; m < 1440; m++) {
+      const s = R.stateOn(p.r, w.year, w.month, w.day, m);
+      if (!segs.length || segs[segs.length - 1].s !== s) segs.push({ s, from: m });
+    }
+    segs.forEach((g, i) => { g.to = segs[i + 1]?.from ?? 1440; });
+    return { segs, nowMin: w.hour * 60 + w.minute };
+  }
+  function statusHTML(p, t) {
+    const w = R.words(p.st), s = p.st.state;
+    let html = `<div class="status st-${s}"><div class="shead">${svg(SICON[s])}<span>${w.head}</span></div>` +
+      (p.st.at ? `<p class="big count" data-count="${p.id}">${countLine(p, t)}</p><p class="meta">Changes ${esc(when(p.st.at))}</p>`
+               : '<p class="meta">This rule does not change with the time.</p>') + '</div>';
+    if (p.timed) {
+      const { segs, nowMin } = dayPlan(p, t);
+      html += `<section class="timeline" aria-labelledby="tl-h"><h3 id="tl-h">${planned ? 'That day' : 'Today'}</h3>` +
+        `<div class="bar" aria-hidden="true">${segs.map(g => `<span class="seg st-${g.s}" style="left:${g.from / 14.4}%;width:${(g.to - g.from) / 14.4}%"></span>`).join('')}` +
+        `<span class="nowmark" style="left:${nowMin / 14.4}%"></span></div>` +
+        `<div class="ticks" aria-hidden="true"><span>12am</span><span>6am</span><span>12pm</span><span>6pm</span><span>12am</span></div>` +
+        `<ul class="segs">${segs.length === 1 ? `<li class="st-${segs[0].s}"><span class="dot"></span>All day: ${SLONG[segs[0].s]}</li>` :
+          segs.map(g => `<li class="st-${g.s}"><span class="dot"></span>${clock12(g.from)} to ${clock12(g.to)}: ${SLONG[g.s]}</li>`).join('')}</ul></section>`;
+    }
+    return html;
+  }
+  function dirUrl(p) {
+    const { lat, lng } = p.centre, ll = `${lat.toFixed(5)},${lng.toFixed(5)}`;
+    if (ios) return `https://maps.apple.com/?daddr=${ll}`;
+    if (android) return `geo:0,0?q=${ll}(${encodeURIComponent(p.name).replace(/[()]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase())})`;
+    return `https://www.openstreetmap.org/directions?to=${lat.toFixed(5)}%2C${lng.toFixed(5)}`;
+  }
+  function detailHTML(p, t) {
+    const links = p.src.map(s => `<li><a href="${data.sources[s][1]}" target="_blank" rel="noopener">${esc(data.sources[s][0])}</a></li>`).join('');
+    return `<button type="button" class="back" id="back">${svg('back')} All places</button>` +
+      `<div class="dtitle st-${p.st.state}"><span class="kicon">${svg(KICON[p.kind])}</span><div>` +
+      `<h2 id="dname" tabindex="-1">${esc(p.name)}</h2><p class="meta">${KIND1[p.kind]}${p.town ? ' · ' + esc(p.town) : ''}${p.dist != null ? ' · ' + km(p.dist) + ' away' : ''}</p></div></div>` +
+      `<div class="dactions"><button type="button" class="btn" id="fav" aria-pressed="${isFav(p)}">${svg('star')}<span>${isFav(p) ? 'Saved' : 'Save'}</span></button>` +
+      (seasonal.includes(p) ? `<button type="button" class="btn" data-page="alerts">${svg('bell')} Alerts</button>` : '') + '</div>' +
+      `<div id="dstatus">${statusHTML(p, t)}</div><div id="dtides">${tideHTML(p, t)}</div>` +
+      `<section class="dtext" aria-labelledby="rule-h"><h3 id="rule-h">The rule</h3><p>${esc(p.r.text)}</p>` +
+      (p.note ? `<p>${esc(p.note)}</p>` : '') +
+      (p.kind === 'beach' && nesting(t) ? '<p><strong>Plover nesting season:</strong> look for temporary signs and fences on this beach.</p>' : '') +
+      (p.approx ? '<p class="meta">Position or ends are approximate.</p>' : '') + '</section>' +
+      `<div class="dactions"><a class="btn primary" href="${dirUrl(p)}"${android ? '' : ' target="_blank" rel="noopener"'}>${svg('nav')} Directions</a>` +
+      (navigator.share ? `<button type="button" class="btn" id="share">${svg('share')} Share</button>` : '') + '</div>' +
+      facHTML(p) + accessHTML(p) +
+      (CONTACT ? `<p><a class="btn" href="${reportUrl(p)}">${svg('flag')} Report a problem with this place</a></p>` : '') +
+      `<details class="sources"><summary>Where this comes from</summary><ul>${links}</ul></details>`;
+  }
+
+  // ---- favourites (kept on this phone only)
+  let favs = new Set();
+  try { favs = new Set(JSON.parse(store.get('favs') || '[]')); } catch {}
+  const isFav = p => favs.has(p.id);
+  function toggleFav(p) {
+    if (favs.has(p.id)) favs.delete(p.id); else favs.add(p.id);
+    store.set('favs', JSON.stringify([...favs]));
+    listKey = '';
+    const b = $('fav');
+    if (b) { b.setAttribute('aria-pressed', isFav(p)); b.querySelector('span').textContent = isFav(p) ? 'Saved' : 'Save'; }
+    say(isFav(p) ? `${p.name} saved to favourites` : `${p.name} removed from favourites`);
+    render();
+    syncAlertsSoon();
+  }
+
+  // ---- tides (Bureau of Meteorology predictions, Western Port stations only)
+  const hm = ts => new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Melbourne', hour: 'numeric', minute: '2-digit' }).format(ts);
+  const dayName = ts => new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Melbourne', weekday: 'short', day: 'numeric', month: 'short' }).format(ts);
+  const dayBounds = t => { const w = R.wall(t); return [R.toEpoch(w.year, w.month, w.day, 0), R.toEpoch(w.year, w.month, w.day, 1440)]; };
+  const TOWN_STATION = { Cowes: 'cowes', Ventnor: 'cowes', Rhyll: 'eliz', 'San Remo': 'sanremo', Newhaven: 'sanremo',
+    Corinella: 'eliz', Grantville: 'eliz', 'Coronet Bay': 'eliz', 'Tenby Point': 'eliz' };
+  const station = p => {
+    if (!tides || p.kind !== 'beach') return null;
+    if (/Cleeland|Safety Beach/.test(p.name)) return 'sanremo';
+    return TOWN_STATION[p.town] || null;
+  };
+  const tideEvents = sid => tides?.stations?.[sid]?.events || [];
+  const tidesBetween = (sid, a, b) => tideEvents(sid).filter(e => e[0] * 60e3 >= a && e[0] * 60e3 < b);
+  function tideNow(sid, t) {
+    const ev = tideEvents(sid), i = ev.findIndex(e => e[0] * 60e3 > t);
+    if (i <= 0) return null;
+    const a = ev[i - 1], b = ev[i], f = (t - a[0] * 60e3) / ((b[0] - a[0]) * 60e3);
+    return { rising: !!b[1], h: (a[2] + (b[2] - a[2]) * (1 - Math.cos(Math.PI * f)) / 2) / 100, next: b };
+  }
+  // A good time to go: within 2 hours of low tide, 6 am to 9 pm, while dogs are allowed. Today, else tomorrow.
+  function bestTimes(p, sid, t) {
+    for (let k = 0; k < 2; k++) {
+      const w0 = R.wall(t), noon = R.toEpoch(w0.year, w0.month, w0.day + k, 720), w = R.wall(noon);
+      const open = R.toEpoch(w.year, w.month, w.day, 360), shut = R.toEpoch(w.year, w.month, w.day, 1260);
+      const list = [];
+      for (const low of tidesBetween(sid, open - 2 * 3600e3, shut + 2 * 3600e3).filter(e => !e[1])) {
+        const lt = low[0] * 60e3, a = Math.max(lt - 2 * 3600e3, open, k ? 0 : t), b = Math.min(lt + 2 * 3600e3, shut);
+        let seg = null;
+        for (let ts = a; ts <= b; ts += 5 * 60e3) {
+          const ww = R.wall(ts), s = R.stateOn(p.r, ww.year, ww.month, ww.day, ww.hour * 60 + ww.minute);
+          if ((s === 'off' || s === 'on') && seg && seg.s === s) seg.to = ts;
+          else { if (seg) list.push(seg); seg = s === 'off' || s === 'on' ? { from: ts, to: ts, s, low: lt } : null; }
+        }
+        if (seg) list.push(seg);
+      }
+      const good = list.filter(s => s.to - s.from >= 30 * 60e3);
+      if (good.length) return { day: k, list: good };
+    }
+    return { day: 0, list: [] };
+  }
+  function tideHTML(p, t) {
+    if (p.kind !== 'beach') return '';
+    const sid = station(p), head = `<h3 id="tide-h">${svg('waves')} Tides</h3>`;
+    if (!sid) return `<section class="card-sec" aria-labelledby="tide-h">${head}<p class="meta">No official tide station near this beach, so no tide times here.</p></section>`;
+    const [d0, d1] = dayBounds(t), day = tidesBetween(sid, d0, d1);
+    if (!day.length) return `<section class="card-sec" aria-labelledby="tide-h">${head}<p class="meta">Tide times for this date are not loaded yet.</p></section>`;
+    const n = tideNow(sid, t), best = bestTimes(p, sid, t);
+    return `<section class="card-sec" aria-labelledby="tide-h">${head}` +
+      (n ? `<p class="big">${n.rising ? 'Rising' : 'Falling'}, about ${n.h.toFixed(1)} m. ${n.next[1] ? 'High' : 'Low'} tide at ${hm(n.next[0] * 60e3)}.</p>` : '') +
+      `<ul class="tidelist" aria-label="${planned ? 'Tides that day' : 'Tides today'}">${day.map(e => `<li class="${e[1] ? 'hi' : 'lo'}"><strong>${e[1] ? 'High' : 'Low'}</strong> ${hm(e[0] * 60e3)} <span class="meta">${(e[2] / 100).toFixed(1)} m</span></li>`).join('')}</ul>` +
+      `<h4>Best time to go</h4>` + (best.list.length
+        ? `<ul class="segs">${best.list.slice(0, 3).map(b => `<li class="st-${b.s}"><span class="dot"></span>${best.day ? 'Tomorrow, ' : ''}${hm(b.from)} to ${hm(b.to)}: ${SLONG[b.s]}, low tide ${hm(b.low)}</li>`).join('')}</ul>`
+        : '<p class="meta">No low tide falls in dog hours today or tomorrow.</p>') +
+      `<p class="meta">More sand near low tide. Times are for ${esc(tides.stations[sid].name)}, the nearest tide station: allow 15 to 30 minutes either way, and weather changes the height. ` +
+      `Tide predictions © Commonwealth of Australia, Bureau of Meteorology. Not for boating. <a href="#about" data-page="about">Disclaimer</a></p></section>`;
+  }
+
+  // ---- facilities and access (from OpenStreetMap, plus a few checked notes)
+  const FAC = { toilet: ['toilet', 'Toilets'], park: ['car', 'Parking'], water: ['droplet', 'Drinking water'], bin: ['trash', 'Bins'],
+    bags: ['paw', 'Poo bags'], shelter: ['umbrella', 'Shelter or shade'], dispark: ['access', 'Accessible parking'] };
+  const nearOf = p => (p.near || []).map(([i, d]) => [data.facilities[i], d]);
+  const far = d => d < 15 ? 'here' : km(d);
+  function facHTML(p) {
+    if (p.kind === 'reserve' || p.kind === 'venue') return '';
+    const by = {}, along = p.kind === 'walk' && p.geom === 'line';
+    for (const [f, d] of nearOf(p)) (by[f[0]] ||= []).push([f, d]);
+    const row = (icon, title, text) => `<li><span class="fi">${svg(icon)}</span><span><strong>${title}</strong> ${text}</span></li>`;
+    const rows = [];
+    if (p.kind === 'offpark') rows.push(row('fence', p.fenced ? 'Fenced' : 'Not known to be fenced', p.fenced ? '' : '<span class="meta">keep your dog in sight</span>'));
+    for (const k of ['toilet', 'park', 'water', 'bin', 'bags', 'shelter']) {
+      const l = by[k];
+      if (!l) { rows.push(row(FAC[k][0], FAC[k][1], '<span class="meta">none on the map nearby</span>')); continue; }
+      const extra = k !== 'toilet' ? '' : l.some(([f]) => f[3].includes('c')) ? ', Changing Places' : l.some(([f]) => f[3].includes('a')) ? ', accessible' : '';
+      rows.push(row(FAC[k][0], FAC[k][1], along ? `${l.length} along the route${extra}` : `${far(l[0][1])}${l.length > 1 ? ` (${l.length} nearby)` : ''}${extra}`));
+    }
+    if (p.kind === 'beach') {
+      const a = p.acc || [], steps = a.filter(x => x[2].includes('s')).length;
+      rows.push(row('walk', 'Beach access tracks', a.length ? `${a.length} on the map${steps ? `, ${steps} with steps` : ''}` : '<span class="meta">none on the map</span>'));
+    }
+    return `<section class="card-sec" aria-labelledby="fac-h"><h3 id="fac-h">What's there</h3><ul class="facs">${rows.join('')}</ul>` +
+      `<p class="meta">From OpenStreetMap, which can be incomplete: not on the map doesn't mean there's none. Shown on the map while this page is open.</p></section>`;
+  }
+  function accessHTML(p) {
+    if (p.kind === 'reserve' || p.kind === 'venue') return '';
+    const near = nearOf(p);
+    const toilet = near.find(([f]) => f[0] === 'toilet' && /[ac]/.test(f[3]));
+    const parking = near.find(([f]) => f[0] === 'dispark' || (f[0] === 'park' && f[3].includes('a')));
+    const out = [];
+    if (p.access) out.push(`<p>${esc(p.access)}</p>`);
+    out.push(`<p>${toilet ? `Accessible toilet ${far(toilet[1]) === 'here' ? 'here' : far(toilet[1]) + ' away'}${toilet[0][3].includes('c') ? ' (Changing Places)' : ''}.` : 'No accessible toilet on the map nearby.'} ` +
+      `${parking ? `Accessible parking ${far(parking[1]) === 'here' ? 'here' : far(parking[1]) + ' away'}.` : 'No accessible parking marked on the map nearby.'}</p>`);
+    if (p.kind === 'beach') {
+      const a = p.acc || [], level = a.filter(x => !x[2].includes('s')).length, wc = a.filter(x => x[2].includes('a')).length;
+      out.push(`<p>${a.length ? `${wc ? `${wc} access marked wheelchair-friendly. ` : ''}${level} of ${a.length} access tracks have no steps marked.` : 'No beach access tracks on the map here.'} Soft sand, slopes and the tide can still make it hard going.</p>`);
+    }
+    out.push('<p><a href="#access" data-page="access">Borrow a free beach wheelchair, and find Changing Places rooms</a></p>');
+    return `<section class="card-sec" aria-labelledby="acc-h"><h3 id="acc-h">${svg('access')} Access</h3>${out.join('')}</section>`;
+  }
+  for (const p of places) {
+    if (p.kind === 'reserve' || p.kind === 'venue') continue;
+    p.easy = !!p.access || nearOf(p).some(([f, d]) => (f[0] === 'toilet' && /[ac]/.test(f[3]) && d < 300) || f[0] === 'dispark') ||
+      (p.acc || []).some(a => a[2].includes('a'));
+  }
+  let facLayer = null;
+  function showFacilities(p) {
+    facLayer?.remove(); facLayer = null;
+    if (!p) return;
+    const icon = (name, cls = '') => L.divIcon({ className: 'fac ' + cls, iconSize: [26, 26], html: svg(name) });
+    const ms = nearOf(p).map(([f]) => L.marker([f[1], f[2]], { keyboard: false, interactive: false, icon: icon(FAC[f[0]][0], /[ac]/.test(f[3]) ? 'a' : '') }));
+    for (const a of p.acc || []) ms.push(L.marker([a[0], a[1]], { keyboard: false, interactive: false, icon: icon('walk', 'track') }));
+    facLayer = L.layerGroup(ms).addTo(map);
+  }
+
+  // ---- seasonal heads-up: daytime rules about to change (or just changed)
+  const RANK = { off: 0, on: 1, ask: 2, no: 3 };
+  const seasonal = places.filter(p => (p.r.windows || []).some(w => w.season || w.easter));
+  function seasonHTML(t) {
+    const w = R.wall(t), noon = k => R.toEpoch(w.year, w.month, w.day + k, 720);
+    const sample = (p, k) => { const d = R.wall(noon(k)); return [600, 720, 900, 1080].map(m => R.stateOn(p.r, d.year, d.month, d.day, m)); };
+    const score = s => s.reduce((a, x) => a + RANK[x], 0);
+    const today = new Map(seasonal.map(p => [p, sample(p, 0)]));
+    const changes = k => seasonal.filter(p => sample(p, k).join() !== sample(p, k - 1).join());
+    const tell = (k, list, started) => {
+      const stricter = list.filter(p => score(sample(p, k)) > score(sample(p, k - 1))).length;
+      const names = list.slice(0, 3).map(p => esc(p.name)).join(', ') + (list.length > 3 ? ` and ${list.length - 3} more` : '');
+      return `<p class="notice"><span>${svg('calendar')}</span><span><strong>${started ? 'New today' : 'From ' + esc(dayName(noon(k)))}:</strong> daytime dog rules ` +
+        `${started ? 'changed' : 'change'} at ${list.length} place${list.length > 1 ? 's' : ''} (${stricter === list.length ? 'stricter' : stricter ? 'some stricter, some relaxed' : 'relaxed'}): ${names}. ` +
+        `<button type="button" class="link" data-plan="${noon(k)}">See that day</button></span></p>`;
+    };
+    const now0 = changes(0);
+    if (now0.length) return tell(0, now0, true);
+    for (let k = 1; k <= 21; k++) { const c = changes(k); if (c.length) return tell(k, c, false); }
+    return '';
+  }
+
+  // ---- snakes: shared sightings (public for 24 hours) and what to do
+  let snakes = [], snakeApi = null, picking = false;
+  const snakeLayer = L.layerGroup().addTo(map);
+  const ago = t => { const m = Math.round((Date.now() - t) / 60e3); return m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`; };
+  const nearestName = (lat, lng) => {
+    let best = null, d = Infinity;
+    for (const p of places) if (p.kind !== 'reserve') { const x = p.centre.distanceTo([lat, lng]); if (x < d) { d = x; best = p; } }
+    return best && d < 3000 ? `near ${best.name}` : 'in Bass Coast';
+  };
+  async function loadSnakes() {
+    try {
+      const r = await fetch('api/snakes', { cache: 'no-store' });
+      if (!r.ok) throw new Error(r.status);
+      snakes = (await r.json()).reports || []; snakeApi = true;
+    } catch { snakes = []; snakeApi = false; }
+    snakeLayer.clearLayers();
+    for (const s of snakes) {
+      L.marker([s.lat, s.lng], { title: `Snake seen ${ago(s.t)}`, icon: L.divIcon({ className: 'snake', iconSize: [30, 30], html: `${svg('alert')}<span class="vh">Snake seen ${ago(s.t)}</span>` }) })
+        .on('click', () => openPage('snake')).addTo(snakeLayer);
+    }
+    if (page === 'snake') $('snakelist') && ($('snakelist').innerHTML = snakeList());
+  }
+  const snakeList = () => snakes.length
+    ? `<ul class="segs">${snakes.map(s => `<li class="st-no"><span class="dot"></span><span>${esc(nearestName(s.lat, s.lng))}, ${ago(s.t)} ` +
+      `<button type="button" class="link" data-show="${s.lat},${s.lng}">Show</button> <button type="button" class="link" data-gone="${esc(s.id)}">It's gone</button></span></li>`).join('')}</ul>`
+    : '<p class="meta">No snakes reported in the last 24 hours.</p>';
+  async function sendSnake(lat, lng) {
+    try {
+      const r = await fetch('api/snakes', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lat, lng }) });
+      const body = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(body.error || 'The report could not be sent.');
+      say('Snake reported. Others will see it for 24 hours.');
+      if ($('snakemsg')) $('snakemsg').textContent = 'Thanks: reported. It shows on the map for 24 hours.';
+      await loadSnakes();
+    } catch (e) {
+      say(e.message);
+      if ($('snakemsg')) $('snakemsg').textContent = e.message;
+    }
+  }
+  const PICKMSG = { snake: 'Tap the map where you saw the snake.', suggest: 'Tap the map where the place is.' };
+  function startPick(what = 'snake') {
+    picking = what; $('picktext').textContent = PICKMSG[what]; $('pickbar').hidden = false; snapTo(0, false);
+    say(PICKMSG[what]);
+  }
+  function endPick() { picking = false; $('pickbar').hidden = true; }
+  $('pickcancel').onclick = () => { endPick(); snapTo(1, false); };
+  map.on('click', e => {
+    if (!picking) return;
+    const what = picking;
+    endPick(); snapTo(1, false);
+    if (what === 'suggest') { setSuggestSpot(e.latlng.lat, e.latlng.lng, 'the spot you picked'); return; }
+    if (confirm('Report a snake at this spot? Everyone using the app will see it for 24 hours.')) sendSnake(e.latlng.lat, e.latlng.lng);
+  });
+
+  const SEC = (id, title, body) => `<section class="card-sec" aria-labelledby="${id}"><h3 id="${id}">${title}</h3>${body}</section>`;
+  const tel = n => `<a class="btn" href="tel:${n.replace(/[^\d+]/g, '')}">${svg('phone')} ${esc(n)}</a>`;
+  const pageHead = (icon, title) => `<div class="dtitle st-no"><span class="kicon">${svg(icon)}</span><div><h2 id="dname" tabindex="-1">${title}</h2></div></div>`;
+  function snakePage() {
+    return pageHead('alert', 'Seen a snake?') +
+      SEC('sn1', 'Right now', '<ol><li>Stop, and calmly move yourself and your dog away. Keep your dog close on a short lead.</li>' +
+        '<li>Never try to catch, move or kill a snake. They are protected wildlife, and most bites happen when people try.</li>' +
+        '<li>A snake in a busy public place: call DEECA on ' + tel('136 186') + ' for a list of licensed snake catchers.</li></ol>') +
+      SEC('sn2', 'Warn other dog owners', snakeApi
+        ? '<p>Your report shows on the map for everyone for 24 hours. It holds only the spot and the time, not who you are.</p>' +
+          `<div class="dactions"><button type="button" class="btn primary" id="snakehere">${svg('locate')} Report at my location</button>` +
+          `<button type="button" class="btn" id="snakepick">${svg('pinplus')} Pick the spot on the map</button></div><p id="snakemsg" class="meta" role="status"></p>` +
+          `<h4>Reported in the last 24 hours</h4><div id="snakelist">${snakeList()}</div>`
+        : '<p class="meta">Snake reports work once the app is on its public website. They are not available in this version.</p>') +
+      SEC('sn3', 'If your dog is bitten', '<p><strong>Go straight to a vet, and phone on the way.</strong> Not every clinic keeps antivenom.</p>' +
+        '<ul><li>Keep your dog as still and calm as you can. Carry a small dog.</li>' +
+        '<li>If you can, wrap a firm bandage over the bite and up the leg. No tourniquet, and don\'t wash or cut the bite.</li>' +
+        '<li>Signs can be sudden weakness or collapse, then seeming fine; vomiting; shaking; large pupils; red or brown urine; paralysis. A dog that seems to recover still needs a vet.</li></ul>' +
+        '<p><a href="#vets" data-page="vets">Vets near you</a>. A person bitten: call ' + tel('000') + '.</p>') +
+      SEC('sn4', 'Snake season', '<p>Mostly September to April in Victoria, on warm days, but snakes can be about all year. They like long grass, dunes, rocks and creek banks.</p>') +
+      '<p class="meta">Sources: <a href="https://kb.rspca.org.au/knowledge-base/my-pet-has-been-bitten-by-a-snake-what-should-i-do/" target="_blank" rel="noopener">RSPCA</a>, ' +
+      '<a href="https://greencrossvets.com.au/pet-library/articles-of-interest/snake-bites-and-your-pet" target="_blank" rel="noopener">Greencross Vets</a>, ' +
+      '<a href="https://www.wildlife.vic.gov.au/injured-native-wildlife/animals/snake" target="_blank" rel="noopener">Wildlife Victoria (DEECA)</a>. Snake reports come from app users and are not checked.</p>';
+  }
+  const VETFIX = { 'Veterinary Clinic': 'Wonthaggi Veterinary Clinic', 'Gippsland Vet Clinic': 'Newhaven Veterinary Clinic' };
+  function vetsPage() {
+    const list = data.vets.map(v => ({ ...v, name: VETFIX[v.name] || v.name, d: here ? here.distanceTo([v.lat, v.lng]) : null }))
+      .sort((a, b) => (a.d ?? 0) - (b.d ?? 0) || a.name.localeCompare(b.name));
+    const dir = v => ios ? `https://maps.apple.com/?daddr=${v.lat},${v.lng}` : android ? `geo:0,0?q=${v.lat},${v.lng}` : `https://www.openstreetmap.org/directions?to=${v.lat}%2C${v.lng}`;
+    return pageHead('steth', 'Vets') +
+      SEC('v1', 'Emergency, any hour', '<p><strong>Veterinary Referral Hospital, Dandenong</strong> (open 24 hours, every day): 36 Lonsdale St, Dandenong. About 90 minutes from most of Bass Coast.</p>' +
+        `<div class="dactions">${tel('1300 385 874')}</div><p class="meta">Local clinics may have an after-hours number on their answering message.</p>`) +
+      SEC('v2', here ? 'Vets in Bass Coast, nearest first' : 'Vets in Bass Coast', `<ul class="vets">${list.map(v => `<li><strong>${esc(v.name)}</strong>` +
+        `${v.addr ? `<span class="meta">${esc(v.addr)}</span>` : ''}${v.d != null ? `<span class="meta">${km(v.d)} away</span>` : ''}${v.hours ? `<span class="meta">${esc(v.hours)}</span>` : ''}` +
+        `<div class="dactions">${v.phone ? tel(v.phone) : '<span class="meta">Phone not listed</span>'}<a class="btn" href="${dir(v)}"${android ? '' : ' target="_blank" rel="noopener"'}>${svg('nav')} Directions</a></div></li>`).join('')}</ul>`) +
+      '<p class="meta">Clinic details from OpenStreetMap and clinic listings; phone first to check hours. Emergency hospital from emergencyvet.com.au.</p>';
+  }
+  function accessPage() {
+    return pageHead('access', 'Access') +
+      SEC('a1', 'Free beach equipment to borrow', '<ul><li><strong>Mobi-Chair</strong> floating beach wheelchair and 5 m of beach matting: Phillip Island Visitor Information Centre (Newhaven) or Berninneit (Cowes).</li>' +
+        '<li><strong>Hippocampe</strong> all-terrain wheelchair: Inverloch Visitor Information Centre.</li>' +
+        '<li><strong>Beach Walker</strong> rollators: Grantville Transaction Centre or Wonthaggi Civic Centre.</li></ul>' +
+        `<p>Ask ahead: Phillip Island ${tel('1300 366 422')} Inverloch ${tel('1300 762 433')}</p>`) +
+      SEC('a2', 'Changing Places rooms', '<p>Cowes Transit Centre; Phillip Island Health Hub (50-54 Church St, Cowes); behind Berninneit (56 Church St, Cowes); Smiths Beach; Apex Park and Guide Park (Wonthaggi); Penguin Parade Visitor Centre. They open with an MLAK key.</p>') +
+      SEC('a3', 'Beaches with easier access', '<ul><li><strong>Smiths Beach:</strong> accessible parking, an upgraded beach ramp, accessible toilets including Changing Places, picnic tables and water. Dogs are not allowed there in the summer daytime.</li>' +
+        '<li><strong>Cowes foreshore:</strong> ramp to the beach; Anderson Boat Ramp can be easier during the Esplanade works. Dogs are not allowed on Cowes Main Beach.</li></ul>' +
+        '<p>Use the <strong>Easier access</strong> filter to see places with an accessible toilet, accessible parking or a wheelchair-friendly beach access nearby.</p>') +
+      SEC('a4', 'Toilets anywhere', `<p>The National Public Toilet Map lists accessible toilets: ${tel('1800 990 646')}</p>`) +
+      '<p class="meta">From <a href="https://www.visitphillipisland.com.au/planning-your-trip/accessibility" target="_blank" rel="noopener">Visit Phillip Island accessibility</a> (updated 5 Nov 2026) and ' +
+      '<a href="https://www.visitbasscoast.com.au/plan-your-trip/accessible-bass-coast" target="_blank" rel="noopener">Accessible Bass Coast</a>. Phone to check before you go: equipment is shared.</p>';
+  }
+  // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
+  const VERSION = '0.10', RELEASED = '2026-12-31';
+  const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
+  const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
+    `&body=${encodeURIComponent(`What's wrong (what does the sign say?):\n\n\nPlace: ${p ? p.name + ' (' + p.id + ')' : ''}\nLink: ${location.href}`)}`;
+  // ---- alerts for saved places: a notification at 6 pm the evening before their daytime rules change.
+  // The phone works out the times for the next year and gives them to the server, which sends them when due.
+  const STATE_SHORT = { off: 'off lead', on: 'on lead', no: 'no dogs', ask: 'check the signs' };
+  const ALLDAY = { off: 'Dogs off lead all day.', on: 'Dogs on lead all day.', no: 'No dogs all day.', ask: 'Check the signs all day.' };
+  function planText(p, t) {
+    const segs = dayPlan(p, t).segs;
+    if (segs.length === 1) return ALLDAY[segs[0].s];
+    const txt = segs.map(g => `${STATE_SHORT[g.s]} ${g.from === 0 ? 'until ' + clock12(g.to) : g.to === 1440 ? 'from ' + clock12(g.from) : clock12(g.from) + ' to ' + clock12(g.to)}`).join(', ');
+    return txt[0].toUpperCase() + txt.slice(1) + '.';
+  }
+  function alertItems() {
+    const out = [], t0 = Date.now(), w = R.wall(t0);
+    const noonK = k => R.toEpoch(w.year, w.month, w.day + k, 720);
+    for (const id of favs) {
+      const p = place(id);
+      if (!p || !seasonal.includes(p)) continue;
+      let prev = null;
+      for (let k = 0; k <= 366; k++) {
+        const d = R.wall(noonK(k)), s = [600, 720, 900, 1080].map(m => R.stateOn(p.r, d.year, d.month, d.day, m)).join();
+        if (prev !== null && s !== prev) {
+          const at = R.toEpoch(w.year, w.month, w.day + k - 1, 1080);
+          if (at > t0) out.push({ at, title: `Rules change tomorrow at ${p.name}`, body: `From ${dayName(noonK(k))}: ${planText(p, noonK(k))}`, url: '#' + p.id, tag: 'season-' + p.id });
+        }
+        prev = s;
+      }
+    }
+    return out.sort((a, b) => a.at - b.at).slice(0, 60);
+  }
+  const pushOK = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const alertsOn = () => store.get('alerts') === 'on';
+  const u8 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4)), c => c.charCodeAt(0));
+  async function subscription(create) {
+    const reg = await navigator.serviceWorker.ready;
+    const { key } = await (await fetch('api/alerts/key', { cache: 'no-store' })).json();
+    let sub = await reg.pushManager.getSubscription();
+    const same = sub?.options?.applicationServerKey && new Uint8Array(sub.options.applicationServerKey).join() === u8(key).join();
+    if (sub && !same) { await sub.unsubscribe(); sub = null; } // the server's key changed
+    if (!sub && create) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(key) });
+    return sub;
+  }
+  async function syncAlerts() {
+    if (!alertsOn() || !pushOK() || Notification.permission !== 'granted') return;
+    try {
+      const sub = await subscription(true);
+      const r = await fetch('api/alerts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sub: sub.toJSON(), items: alertItems() }) });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Alerts could not be updated.');
+      store.set('alertsSynced', String(Date.now()));
+    } catch (e) { console.warn(e); }
+  }
+  let syncTimer = 0;
+  const syncAlertsSoon = () => { clearTimeout(syncTimer); syncTimer = setTimeout(syncAlerts, 1500); };
+  async function setAlerts(on) {
+    const msg = t => { if ($('alertmsg')) $('alertmsg').textContent = t; say(t); };
+    if (!on) {
+      store.set('alerts', 'off');
+      try {
+        const sub = await subscription(false);
+        if (sub) { await fetch('api/alerts/remove', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sub: { endpoint: sub.endpoint } }) }); await sub.unsubscribe(); }
+      } catch {}
+      refreshAlertsPage(); return msg('Alerts are off.');
+    }
+    if (Notification.permission === 'denied') return msg('Notifications are blocked for this app. Allow them in your phone\'s settings, then try again.');
+    msg('Turning alerts on…');
+    if ((await Notification.requestPermission()) !== 'granted') return msg('Alerts need permission to show notifications.');
+    try {
+      const sub = await subscription(true);
+      const r = await fetch('api/alerts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sub: sub.toJSON(), items: alertItems() }) });
+      const body = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(body.error || 'Alerts could not be turned on.');
+      store.set('alerts', 'on'); store.set('alertsSynced', String(Date.now()));
+      refreshAlertsPage(); msg('Alerts are on. You will get a notification at 6 pm the evening before rules change.');
+    } catch (e) { refreshAlertsPage(); msg(e.message.includes('Failed to fetch') ? 'No signal: try again when you are online.' : e.message); }
+  }
+  function alertsBody() {
+    const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    if (ios && !installed) return '<p><strong>On iPhone, alerts work once the app is on your Home Screen.</strong> Tap Share, then Add to Home Screen, and open the app from there.</p>';
+    if (!pushOK()) return '<p>This browser cannot show alerts. Try the app in Chrome, Firefox, Samsung Internet or Safari.</p>';
+    const items = alertItems(), on = alertsOn() && Notification.permission === 'granted';
+    const saved = [...favs].map(place).filter(Boolean), useful = saved.filter(p => seasonal.includes(p));
+    const when6 = at => `${dayName(at)}, ${hm(at)}`;
+    return (on ? `<p><strong>Alerts are on</strong> for ${useful.length} saved place${useful.length === 1 ? '' : 's'}.</p>` : '<p>Alerts are off.</p>') +
+      `<div class="dactions"><button type="button" class="btn ${on ? '' : 'primary'}" id="alertbtn" data-on="${on ? 0 : 1}">${svg('bell')} ${on ? 'Turn alerts off' : 'Turn alerts on'}</button></div>` +
+      '<p id="alertmsg" class="meta" role="status"></p>' +
+      (!saved.length ? '<p>Save a place first: open it and tap <strong>Save</strong>.</p>'
+        : !useful.length ? '<p>None of your saved places change with the seasons, so there is nothing to alert yet. Places with summer or Easter rules can send alerts.</p>'
+        : items.length ? `<h4>Coming up</h4><ul class="segs">${items.slice(0, 6).map(i => `<li class="st-no"><span class="dot"></span><span>${esc(when6(i.at))}: ${esc(i.title.replace(/^Rules change tomorrow at /, ''))}</span></li>`).join('')}</ul>`
+        : '<p class="meta">No rule changes at your saved places in the next year.</p>') +
+      (saved.length > useful.length && useful.length ? `<p class="meta">Saved places with the same rules all year (${saved.filter(p => !useful.includes(p)).map(p => esc(p.name)).join(', ')}) do not send alerts.</p>` : '');
+  }
+  function alertsPage() {
+    return pageHead('bell', 'Alerts for saved places') +
+      SEC('al1', 'What you get', '<p>A notification at <strong>6 pm the evening before</strong> the daytime dog rules change at one of your saved places, for example when summer rules start or for Easter. Nothing else: no daily reminders, no advertising.</p>') +
+      SEC('al2', 'Your alerts', `<div id="alertbody">${alertsBody()}</div>`) +
+      SEC('al3', 'Privacy', '<p>Turning alerts on sends this app\'s server your phone\'s notification address and the times and place names of your alerts. Not your location and not who you are. Notifications travel through your phone\'s own notification service (Apple on iPhone, Google on most Android phones). Turning alerts off deletes them from the server.</p>');
+  }
+  function refreshAlertsPage() {
+    if (page !== 'alerts' || !$('alertbody')) return;
+    $('alertbody').innerHTML = alertsBody();
+    $('alertbtn')?.addEventListener('click', e => setAlerts(e.currentTarget.dataset.on === '1'));
+  }
+
+  // Suggest a missing place: sent by email so it can be checked before it goes on the map.
+  let sgSpot = null, sgPin = null;
+  function setSuggestSpot(lat, lng, how) {
+    sgSpot = { lat: +lat.toFixed(5), lng: +lng.toFixed(5) };
+    sgPin?.remove();
+    sgPin = L.marker([lat, lng], { title: 'Suggested place', keyboard: false,
+      icon: L.divIcon({ className: 'sgpin', iconSize: [30, 30], html: svg('pinplus') }) }).addTo(map);
+    if ($('sgwhere')) { const n = nearestName(lat, lng); $('sgwhere').textContent = `Spot added: ${how}${n.startsWith('near') ? ', ' + n : ''}.`; }
+  }
+  function clearSuggestPin() { sgPin?.remove(); sgPin = null; }
+  const SGKIND = ['Café, pub, winery or shop', 'Walking track or trail', 'Park or reserve', 'Beach', 'Fenced or off-lead dog park', 'Something else'];
+  const SGRULE = ['Not sure', 'Dogs off lead', 'Dogs on lead', 'Dogs welcome inside', 'Dogs outside or in the beer garden only'];
+  const opts = list => list.map(o => `<option>${esc(o)}</option>`).join('');
+  function suggestText() {
+    const v = id => ($(id)?.value || '').trim();
+    const where = [sgSpot ? `${sgSpot.lat}, ${sgSpot.lng} (https://www.openstreetmap.org/?mlat=${sgSpot.lat}&mlon=${sgSpot.lng}#map=17/${sgSpot.lat}/${sgSpot.lng})` : '', v('sgaddr')].filter(Boolean).join('\n  ');
+    return `Suggested place for Canine a Dog Walk Here?\n\nType: ${v('sgkind')}\nName: ${v('sgname')}\nDogs: ${v('sgrule')}\nWhere: ${where || 'not given'}\n\nDetails (signs, times, seasons, facilities):\n${v('sgnote') || '-'}\n`;
+  }
+  function suggestReady() {
+    if (!($('sgname').value.trim() || $('sgnote').value.trim())) { $('sgmsg').textContent = 'Add a name or a few words about the place first.'; $('sgname').focus(); return false; }
+    if (!sgSpot && !$('sgaddr').value.trim()) { $('sgmsg').textContent = 'Add where it is: your location, a spot on the map, or a street or town.'; $('sgaddr').focus(); return false; }
+    return true;
+  }
+  function suggestPage() {
+    return pageHead('pinplus', 'Suggest a missing place') +
+      SEC('sg1', 'Tell us about it', '<p>Know a dog-friendly café, walking track, park or beach that is not in the app? Send it in and it will be checked before it goes on the map.</p>' +
+        '<label for="sgkind" class="meta">What kind of place</label>' + `<select id="sgkind" class="textin">${opts(SGKIND)}</select>` +
+        '<label for="sgname" class="meta">Name</label><input id="sgname" class="textin" maxlength="80" autocomplete="off">' +
+        '<label for="sgrule" class="meta">What are dogs allowed to do there</label>' + `<select id="sgrule" class="textin">${opts(SGRULE)}</select>` +
+        '<p class="meta" id="sgwherelabel">Where it is</p>' +
+        `<div class="dactions" role="group" aria-labelledby="sgwherelabel"><button type="button" class="btn" id="sghere">${svg('locate')} I'm there now</button>` +
+        `<button type="button" class="btn" id="sgpick">${svg('pinplus')} Pick on the map</button></div>` +
+        `<p id="sgwhere" class="meta" role="status">${sgSpot ? 'Spot added.' : ''}</p>` +
+        '<label for="sgaddr" class="meta">Or the street, town or a nearby landmark</label><input id="sgaddr" class="textin" maxlength="120" autocomplete="off">' +
+        '<label for="sgnote" class="meta">Anything else: what the signs say, times or seasons, water bowls, fencing, shade</label>' +
+        '<textarea id="sgnote" class="textin" rows="4" maxlength="500"></textarea>' +
+        `<div class="dactions"><button type="button" class="btn primary" id="sgsend">${svg('flag')} Send by email</button>` +
+        `<button type="button" class="btn" id="sgcopy">${svg('share')} Copy the details</button></div>` +
+        '<p id="sgmsg" class="meta" role="status"></p>' +
+        `<p class="meta">"Send by email" opens your email app with everything filled in; your email address shows to us, so we can reply. No email app? Copy the details and send them to ${esc(CONTACT)}.</p>`) +
+      SEC('sg2', 'What happens next', '<ul><li>Each place is checked against the signs, Council rules or the business before it is added.</li>' +
+        '<li>Places where Council or Parks rules ban dogs will not be added, even if people take dogs there.</li>' +
+        '<li>A place already in the app is wrong? Open it and use <strong>Report a problem</strong>.</li></ul>');
+  }
+  function wireSuggest() {
+    $('sghere').onclick = () => {
+      $('sgwhere').textContent = 'Finding where you are…';
+      navigator.geolocation.getCurrentPosition(pos => setSuggestSpot(pos.coords.latitude, pos.coords.longitude, 'your location'),
+        () => { $('sgwhere').textContent = 'Your location is not available. Pick the spot on the map, or type the street or town.'; },
+        { enableHighAccuracy: true, timeout: 15000 });
+    };
+    $('sgpick').onclick = () => startPick('suggest');
+    $('sgsend').onclick = () => {
+      if (!suggestReady()) return;
+      const name = $('sgname').value.trim() || $('sgkind').value;
+      location.href = `mailto:${CONTACT}?subject=${encodeURIComponent('Suggested place: ' + name)}&body=${encodeURIComponent(suggestText())}`;
+      $('sgmsg').textContent = 'Your email app should open with the details. Press send there. Thank you!';
+    };
+    $('sgcopy').onclick = async () => {
+      if (!suggestReady()) return;
+      try { await navigator.clipboard.writeText(suggestText() + `\nSend to: ${CONTACT}\n`); $('sgmsg').textContent = `Copied. Paste it into an email to ${CONTACT}.`; }
+      catch { $('sgmsg').textContent = `Copying is not available here. Please email the details to ${CONTACT}.`; }
+    };
+  }
+  function aboutPage() {
+    return pageHead('info', 'About this app') +
+      SEC('ab1', 'What it is', '<p>Canine a Dog Walk Here? shows where dogs can go in Bass Coast Shire and when the rules change. It is unofficial, made by a local, and is not Council advice. <strong>The sign at the entrance always wins.</strong></p>' +
+        `<p>Rules checked ${esc(data.checked)} against Bass Coast Shire Council, Phillip Island Nature Parks and Parks Victoria. Each place lists its sources.</p>` +
+        `<p class="meta">Version ${VERSION}, released ${new Date(RELEASED + 'T12:00:00+11:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Australia/Melbourne' })}</p>` +
+        (CONTACT ? `<div class="dactions"><a class="btn" href="${reportUrl(null)}">${svg('flag')} Report a problem</a><button type="button" class="btn" data-page="suggest">${svg('pinplus')} Suggest a missing place</button><button type="button" class="btn" data-page="alerts">${svg('bell')} Alerts</button></div><p class="meta">Or email ${esc(CONTACT)}</p>` : '<p class="meta">Reporting a problem by email is coming soon.</p>')) +
+      SEC('ab2', 'Privacy', '<ul><li>Your location is used on your phone only, to sort places by distance. It is not sent anywhere, unless you choose to report a snake or suggest a place at your location.</li>' +
+        '<li>Snake reports hold only the spot and the time, are public for 24 hours, then deleted. To stop spam, a scrambled code of your connection is kept for 2 minutes.</li>' +
+        '<li>Favourites, text size and colours are stored on your phone only. If you turn on alerts, the server keeps your phone\'s notification address and the alert times and place names until you turn them off.</li>' +
+        '<li>Visits are counted with Cloudflare Web Analytics, which uses no cookies and does not follow you across sites.</li>' +
+        '<li>The map of Bass Coast comes from this site and is saved on your phone (about 10 MB) after your first visit, so it works with no signal. No map company sees where you look. Phones with Data Saver on skip saving it.</li></ul>') +
+      SEC('ab3', 'Credits and disclaimers', '<p>Map data © OpenStreetMap contributors. Map © Protomaps; map style CC0, map icons Mapzen (MIT), map font Noto Sans. Icons: Lucide. Font: Nunito. Map code: Leaflet, MapLibre GL and PMTiles.</p>' +
+        '<p><strong>Tides:</strong> Tide predictions © Commonwealth of Australia, Bureau of Meteorology. This product is based on Bureau of Meteorology information that has subsequently been modified. ' +
+        'The Bureau does not necessarily support or endorse, or have any connection with, the product. In respect of that part of the information which is sourced from the Bureau, and to the maximum extent permitted by law: ' +
+        '(i) The Bureau makes no representation and gives no warranty of any kind whether express, implied, statutory or otherwise in respect to the availability, accuracy, currency, completeness, quality or reliability of the information or that the information will be fit for any particular purpose or will not infringe any third party Intellectual Property rights; and ' +
+        '(ii) the Bureau\'s liability for any loss, damage, cost or expense resulting from use of, or reliance on, the information is entirely excluded.</p>' +
+        '<p class="meta"><a href="https://www.bom.gov.au/oceanography/projects/ntc/vic_tide_tables.shtml" target="_blank" rel="noopener">Bureau tide tables and conditions of use</a></p>');
+  }
+  let page = null, vetLayer = null;
+  const PAGES = { snake: snakePage, vets: vetsPage, access: accessPage, about: aboutPage, suggest: suggestPage, alerts: alertsPage };
+  function showVets(on) {
+    vetLayer?.remove(); vetLayer = null;
+    if (!on) return;
+    vetLayer = L.layerGroup(data.vets.map(v => L.marker([v.lat, v.lng], { title: VETFIX[v.name] || v.name, keyboard: false,
+      icon: L.divIcon({ className: 'vetpin', iconSize: [30, 30], html: svg('steth') }) }))).addTo(map);
+    fly(L.latLngBounds(data.vets.map(v => [v.lat, v.lng])).pad(.2), 13);
+  }
+  function openPage(name, push = true) {
+    if (!PAGES[name]) return;
+    endPick();
+    if (!current && !page) listScroll = $('sheet-body').scrollTop;
+    current = null; page = name; showFacilities(null);
+    $('detail').innerHTML = `<button type="button" class="back" id="back">${svg('back')} All places</button>` + PAGES[name]();
+    $('listview').hidden = true; $('detail').hidden = false; $('sheet-body').scrollTop = 0;
+    $('back').onclick = () => (history.state?.pushed ? history.back() : close());
+    if (push) {
+      if (history.state?.place || history.state?.page) history.replaceState({ page: name, pushed: history.state.pushed }, '', '#' + name);
+      else history.pushState({ page: name, pushed: true }, '', '#' + name);
+    }
+    if (snap === 0) snapTo(1, false);
+    showVets(name === 'vets');
+    if (name !== 'suggest') clearSuggestPin(); else wireSuggest();
+    if (name === 'alerts') refreshAlertsPage();
+    if (name === 'snake') {
+      $('snakehere')?.addEventListener('click', () => {
+        if ($('snakemsg')) $('snakemsg').textContent = 'Finding where you are…';
+        navigator.geolocation.getCurrentPosition(pos => sendSnake(pos.coords.latitude, pos.coords.longitude),
+          () => { if ($('snakemsg')) $('snakemsg').textContent = 'Your location is not available. Pick the spot on the map instead.'; },
+          { enableHighAccuracy: true, timeout: 15000 });
+      });
+      $('snakepick')?.addEventListener('click', () => startPick('snake'));
+    }
+    render();
+    $('dname').focus({ preventScroll: true });
+  }
+  document.addEventListener('click', e => {
+    const pg = e.target.closest('[data-page]');
+    if (pg) { e.preventDefault(); openPage(pg.dataset.page); return; }
+    const plan = e.target.closest('[data-plan]');
+    if (plan) {
+      const w = R.wall(+plan.dataset.plan);
+      $('at').value = `${w.year}-${pad2(w.month)}-${pad2(w.day)}T12:00`; $('at').onchange(); return;
+    }
+    const show = e.target.closest('[data-show]');
+    if (show) { const [lat, lng] = show.dataset.show.split(',').map(Number); snapTo(0, false); fly(L.latLng(lat, lng).toBounds(400), 16); return; }
+    const gone = e.target.closest('[data-gone]');
+    if (gone) {
+      fetch(`api/snakes/${encodeURIComponent(gone.dataset.gone)}/gone`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
+        .then(() => { say('Thanks. Marked as gone.'); loadSnakes(); }).catch(() => {});
+    }
+  });
+
+  let listScroll = 0;
+  function open(p, push = true) {
+    const t = now();
+    if (!current && !page) listScroll = $('sheet-body').scrollTop;
+    endPick(); page = null; showVets(false); clearSuggestPin();
+    current = p;
+    $('detail').innerHTML = detailHTML(p, t);
+    $('fav').onclick = () => toggleFav(p);
+    showFacilities(p);
+    $('listview').hidden = true;
+    $('detail').hidden = false;
+    $('sheet-body').scrollTop = 0;
+    $('back').onclick = () => (history.state?.pushed ? history.back() : close());
+    $('share')?.addEventListener('click', () => navigator.share({ title: p.name, text: `${p.name}: ${R.words(p.st).head} (as of ${when(now())}). Always check the signs.`, url: location.href.split('#')[0] + '#' + p.id }).catch(() => {}));
+    if (push) {
+      if (history.state?.place || history.state?.page) history.replaceState({ place: p.id, pushed: history.state.pushed }, '', '#' + p.id);
+      else history.pushState({ place: p.id, pushed: true }, '', '#' + p.id);
+    }
+    if (snap === 0) snapTo(1, false);
+    render();
+    if (p.geom === 'point') fly(L.latLngBounds([p.centre, p.centre]), 15);
+    else fly(p.layer.getBounds(), 15);
+    $('dname').focus({ preventScroll: true });
+  }
+  function close() {
+    const was = current;
+    current = null; page = null; endPick(); showFacilities(null); showVets(false); clearSuggestPin();
+    $('detail').hidden = true;
+    $('detail').innerHTML = '';
+    $('listview').hidden = false;
+    if (history.state?.place || history.state?.page) history.replaceState(null, '', location.pathname + location.search);
+    render();
+    $('sheet-body').scrollTop = listScroll;
+    const b = was && $('list').querySelector(`[data-id="${was.id}"]`);
+    (b || $('list-heading')).focus({ preventScroll: !!b });
+  }
+  addEventListener('popstate', e => {
+    const id = e.state?.place;
+    if (place(id)) open(place(id), false);
+    else if (PAGES[e.state?.page]) openPage(e.state.page, false);
+    else if (current || page) close();
+  });
+  addEventListener('hashchange', () => {
+    const id = location.hash.slice(1);
+    if (place(id) && current !== place(id)) { history.replaceState({ place: id }, '', '#' + id); open(place(id), false); }
+    else if (Object.hasOwn(PAGES, id) && page !== id) { history.replaceState({ page: id }, '', '#' + id); openPage(id, false); }
+  });
+  $('list').onclick = e => {
+    const b = e.target.closest('button[data-id]');
+    if (b && place(b.dataset.id)) open(place(b.dataset.id));
+  };
+
+  // ---- live clock, and redraw when any place changes state
+  let lastMinute = 0, hiddenAt = 0;
+  setInterval(() => {
+    const t = now();
+    if (!planned && (places.some(p => p.st.at && t >= p.st.at) || dayOf(t) !== renderedDay)) render();
+    else {
+      tick();
+      const minute = Math.floor(t / 60e3);
+      if (minute !== lastMinute) { lastMinute = minute; summarise(t); if (current && $('dtides')) $('dtides').innerHTML = tideHTML(current, t); }
+    }
+  }, 1000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    // Coming back after a while: show now again rather than a time planned earlier.
+    if (planned && hiddenAt && Date.now() - hiddenAt > 15 * 60e3) { $('at').value = ''; $('at').onchange(); return; }
+    render();
+  });
+  addEventListener('pageshow', e => { if (e.persisted) render(); });
+
+  $('at').onchange = () => {
+    const v = $('at').value.match(/^(\d+)-(\d+)-(\d+)T(\d+):(\d+)$/);
+    planned = v ? R.toEpoch(+v[1], +v[2], +v[3], +v[4] * 60 + +v[5]) : null;
+    $('now').hidden = !planned;
+    $('planbar').hidden = !planned;
+    $('plantext').textContent = planned ? `Showing ${when(planned)}, not now` : '';
+    render();
+    say(planned ? `Showing ${when(planned)}` : 'Showing now');
+  };
+  $('now').onclick = $('planreset').onclick = () => { $('at').value = ''; $('at').onchange(); };
+  $('checked').textContent = data.checked;
+  if (fromCache) { $('offline').hidden = false; $('offline-date').textContent = data.checked; }
+
+  // ---- add to home screen hint
+  const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (!installed && store.get('installHidden') !== '1' && (ios || android)) {
+    $('install-text').textContent = ios
+      ? 'Keep this as an app: tap Share (the square with an arrow), then "Add to Home Screen".'
+      : 'Keep this as an app: in Chrome tap ⋮, then "Add to Home screen".';
+    $('install-hide').onclick = () => { $('install').hidden = true; store.set('installHidden', '1'); };
+    $('install').hidden = false;
+  }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn(e));
+
+  render();
+  const start = place(location.hash.slice(1));
+  if (start) { history.replaceState({ place: start.id }, '', '#' + start.id); open(start, false); }
+  else if (Object.hasOwn(PAGES, location.hash.slice(1))) { const pg = location.hash.slice(1); history.replaceState({ page: pg }, '', '#' + pg); openPage(pg, false); }
+  loadSnakes();
+  setInterval(() => { if (!document.hidden) loadSnakes(); }, 5 * 60e3);
+  if (alertsOn() && Date.now() - (+store.get('alertsSynced') || 0) > 20 * 3600e3) setTimeout(syncAlerts, 4000); // rules may have changed
+})().catch(e => {
+  console.error(e);
+  document.getElementById('list').innerHTML = '<li class="empty">The map could not load. Check the connection and reload.</li>';
+});

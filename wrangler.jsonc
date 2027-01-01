@@ -1,0 +1,15 @@
+// Cloudflare Worker for Canine a Dog Walk Here? (see README, "Cloudflare").
+// Cloudflare builds this from the GitHub repository: build command `python3 bundle.py`, deploy command `npx wrangler deploy`.
+{
+  "name": "dogwalk",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-01",
+  // The app's files, made by bundle.py. Cloudflare serves these itself; worker.js only runs for /api/.
+  "assets": { "directory": "./dist", "binding": "ASSETS" },
+  // Snake reports and alerts. Create the database in the dashboard (Storage & databases > D1, name "dogwalk")
+  // and paste its ID here. Tables are made on first use.
+  "d1_databases": [{ "binding": "DB", "database_name": "dogwalk", "database_id": "PASTE-D1-DATABASE-ID-HERE" }],
+  // Send due alerts every 5 minutes.
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "observability": { "enabled": true }
+}

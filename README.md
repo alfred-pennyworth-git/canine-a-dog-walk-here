@@ -1,0 +1,155 @@
+# Canine a Dog Walk Here?
+
+A map of where dogs can go in Bass Coast Shire, showing what is open right now and counting down to the
+next change. Static web page, no server code.
+
+## Design
+
+Coastal and warm: Nunito font, sea-teal header, sand cards. State colours are the Okabe–Ito set (safe for colour
+blindness) and every state also has an icon, a word and, on the map, a line pattern (dashed = no dogs, dotted = not
+confirmed). Map: a Bass Coast-only Protomaps file, `data/map-YYYYMMDD.pmtiles` (10 MB, zoom 0-15, made by `map.py`), drawn by
+MapLibre GL 5.24.2 + maplibre-gl-leaflet 0.1.4 with PMTiles 4.5.0 and the Protomaps basemaps 5.7.2 style (colours
+tuned to the app in `LIGHTMAP`/`DARKMAP` in app.js; fonts and icons in vendor/). The page saves the map file to the
+`dogwalk-map` cache after the first visit (skipped with Data Saver) and sw.js answers the map's byte-range requests from
+it, so the map works offline and no map company sees where people look. Without WebGL it falls back to plain
+OpenStreetMap tiles (online only). Icons are Lucide (ISC), pasted
+into app.js. Phone: map full screen, list in a drag-up sheet; tapping a place opens its page with a "today" timeline.
+Options: text size (Aa) and colours (light by default, then dark, then same as the phone), both remembered. Reduced motion follows the phone setting.
+The icon is Stevie (the family's dog), from her painted portrait: glare removed and made lifelike with
+FLUX.2 klein, her real coat colour taken from a beach photo. `art/stevie-plain.png` is the edit,
+`python3 make_icons.py` adds the question mark and writes every icon size.
+Map code, its licences and the font are in `vendor/` (same files as the pinned CDN versions; integrity hashes in
+index.html), so nothing loads from outside except the map tiles.
+Checked with axe-core 4.14 (WCAG 2.1 AA): no violations in the list or place views.
+
+## Features added 2026-12-31 (second round)
+
+- **Favourites**: star a place on its page; favourites sit at the top of the list (stored on the phone only).
+- **Seasonal heads-up**: a notice when daytime rules change within 3 weeks (or changed today), with "See that day".
+- **Tides** for Western Port beaches (Cowes, Ventnor, Rhyll, San Remo, Newhaven, Cape Woolamai/Cleeland Bight,
+  Corinella, Grantville, Coronet Bay, Tenby Point): today's highs and lows and the best time to go (within 2 h of low
+  tide, 6 am to 9 pm, while dogs are allowed). Open-coast beaches and Inverloch have no Bureau station, so they say so.
+  `python3 tides.py` fetches 13 months from the Bureau of Meteorology into `data/tides.json`; **run it every December**.
+  The Bureau's conditions of use require the copyright line and disclaimers shown on the About page.
+  Open-Meteo was tested and rejected: at Stony Point it gave a 0.7 m range against the Bureau's 2.5 m.
+- **What's there** for each place, from OpenStreetMap (`data/osm-amenities.json`, refreshed by `build.py --refetch`):
+  toilets, parking, water, bins, poo bags, shelter, beach access tracks, and fenced or not for dog parks.
+  OpenStreetMap is patchy here (69 bins, 1 poo-bag dispenser in the shire), so the app says "none on the map".
+- **Access** for each place (accessible toilets and parking nearby, steps on access tracks, checked notes for Smiths
+  Beach and Cowes foreshore) and an Access page (free beach wheelchairs, Changing Places). "Easier access" filter.
+- **Vets** page: Bass Coast clinics from OpenStreetMap plus the 24-hour hospital in Dandenong.
+- **Snakes**: what to do, dog snakebite first aid, and shared sightings that show on the map for 24 hours.
+  A report is a spot and a time only. `worker.js` is the Cloudflare version of the API (D1 database bound as `DB`);
+  `trial_server.py` is the same API for a trial on your own machine (SQLite in `~/.local/share/dogwalk/dogwalk.db`).
+- **About & privacy** page. `CONTACT` in app.js is the app's email, canineadogwalkhere@proton.me (free
+  Proton account, set 2026-12-31). It drives
+  "Report a problem" on every place and on the About page.
+
+- **Suggest a missing place** (2026-12-31): a page reached from the box under the list, the About page and
+  the "no places match" message. Type, name, what dogs may do, where (my location, a map pick, or typed),
+  details. "Send by email" opens a prefilled email to `CONTACT`; "Copy the details" is for phones with no
+  mail app. Nothing is stored or shown publicly: each one is checked, then it is added to `build.py`.
+
+## Offline map and alerts (0.10, 2026-12-31)
+
+- **Offline map:** see Design. To refresh the map (yearly is plenty): `python3 map.py /path/to/pmtiles`, then follow
+  its printed steps. Must stay under 25 MiB (Cloudflare's per-file limit); it is 10 MB.
+- **Alerts for saved places:** a notification at 6 pm the evening before a saved place's daytime rules change
+  (summer, Easter). The phone works out the times for the next year (`alertItems()` in app.js, the same sampling
+  as the seasonal notice) and posts them with its push subscription to `/api/alerts`; it re-sends them when saved
+  places change and once a day when the app is opened. The server only stores and sends: `worker.js` (cron every
+  5 minutes) or `trial_server.py` (every minute). Several due at once for one phone are combined into one.
+  Push: `push.js` (Worker) and `webpush.py` (trial), VAPID + RFC 8291 encryption with no libraries; both match the
+  RFC 8291 worked example (`python3 test_push.py`; push.js was checked the same way in Chromium). The VAPID key is
+  made on first use (Worker: D1 `config` table; trial: `~/.local/share/dogwalk/vapid.pem`, mode 600).
+  Only push services on fcm.googleapis.com, push.services.mozilla.com, push.apple.com and notify.windows.com are
+  accepted. iPhone: only once the app is on the Home Screen (iOS 16.4+).
+  Tested end to end on the trial server with a fake push service (`DOGWALK_TEST_PUSH=1`, test-only) that decrypted
+  the message and checked the signature. Not yet tested: a real phone.
+
+## Versions
+
+`VERSION` and `RELEASED` in app.js show on the About page. For each release, bump them and `CACHE` in
+sw.js (`dogwalk-<version>`) together; `bundle.py` refuses to build if they differ. 0.x = trial, 1.0 = public launch.
+
+- 0.10, 31 Dec 2026: offline Bass Coast map (Protomaps file on this site, replaces OpenFreeMap); alerts for saved
+  places; Cloudflare set-up moves from Pages + KV to a Worker + D1 (cron for alerts; KV's free list limit was too low).
+- 0.9.1, 31 Dec 2026: snake reports are a spot and a time only (free-text note dropped, for Play Store user-content rules).
+- 0.9, 31 Dec 2026: trial with tides, facilities, access, favourites, vets, snakes, suggest a place.
+
+## Code on GitHub
+
+Private repository for now. Commits are made as "Canine a Dog Walk Here" <canineadogwalkhere@proton.me>, not a
+personal name. Before making the repository public, pick a licence. The map, places and facilities data are from
+OpenStreetMap (ODbL: keep the credit, share alike). Notes about one machine's setup go in `LOCAL.md`, which is not
+in git.
+
+## Cloudflare (to do)
+
+A Worker with static assets (not Pages: Pages has no scheduled jobs, which alerts need). Free plan.
+1. Create the Cloudflare account with canineadogwalkhere@proton.me. Pick a workers.dev subdomain (the app will be
+   at `dogwalk.<subdomain>.workers.dev`; `name` in wrangler.jsonc sets the first part).
+2. Storage & databases > D1 > Create database, name `dogwalk`. Put its ID in `wrangler.jsonc` and push.
+3. Workers & Pages > Create > Import a repository: connect GitHub (allow only this repository), pick it.
+   Build command `python3 bundle.py`, deploy command `npx wrangler deploy`. Every push to main then deploys.
+4. Check at launch: the map loads (byte ranges from static assets), a snake report, and alerts on a real phone.
+5. Web Analytics: Analytics & logs > Web Analytics > Add a site, then add its one-line script to index.html
+   (cookie-free; the About page already says visits are counted). Workers' own request counts need nothing.
+
+## Publishing
+
+`python3 bundle.py` makes `dist/` (and `dist.zip`) with only the public files. Any static host with HTTPS and byte
+ranges serves the app; snake reports and alerts need `worker.js` (Cloudflare) or `trial_server.py`.
+`sw.js` gives offline use; change `CACHE` there if the file list changes.
+Temporary hooded plover signs are not in the data: the app shows a season warning from August to March.
+
+## Run it
+
+```bash
+python3 -m http.server 8491 --bind 127.0.0.1 --directory ~/Documents/canine-a-dog-walk-here
+```
+
+Then open <http://localhost:8491/>. `test.html` on the same server checks the time rules.
+
+## Files
+
+| File | What it does |
+|---|---|
+| `build.py` | The rules and places (edit these here), plus geometry from OpenStreetMap. Writes `data/places.json` |
+| `rules.js` | Works out each state and countdown in Victorian time |
+| `app.js`, `index.html`, `style.css` | Map, list and filters |
+| `sw.js` | Offline copy, the map file's byte ranges, and alert notifications |
+| `worker.js`, `push.js`, `wrangler.jsonc` | Cloudflare: the API, Web Push, settings |
+| `trial_server.py`, `webpush.py` | A trial server with the same API (SQLite) |
+| `tides.py`, `map.py`, `make_icons.py` | Tide tables (every December), the map file, the icons |
+
+After editing a rule: `python3 build.py`, then update `CHECKED` in `build.py` if you re-read the sources.
+`python3 build.py --refetch` downloads fresh map data.
+
+Easter school holiday dates are listed in `rules.js` up to April 2030.
+
+## Sources (read 31 Dec 2026)
+
+- Council, "Where can I walk my dog?" (main source)
+- Phillip Island Nature Parks and Council brochure, 2025 (Phillip Island beaches and reserves)
+- Parks Victoria site pages (Yallock-Bulluk and Bunurong coast)
+- News and tourism sites for the Lovers Walk rule, one dog park, walks and cafes. Each popup links its source.
+
+## To check on the ground
+
+- **Cape Paterson, First Surf Beach:** Council's page contradicts itself. The stricter rule is shown.
+- **Phillip Island off-lead beaches at Easter:** the brochure restricts them, the Council page does not say so.
+  The stricter rule is shown.
+- **Line ends** are placed from street names and the brochure map, not surveyed.
+- **Approximate pins:** Glen Forbes reserve, Headland Way dog park, Bay Beach.
+- **Lovers Walk:** rule comes from local news.
+- **Not confirmed:** nature conservation reserves and the Ecovillage dog park.
+- **Cafes and pubs:** from travel guides, none contacted.
+- **Not included:** temporary hooded plover closures, and venues that could not be located
+  (Teepees and Vanilla Lounge in Inverloch, The Store at Ventnor).
+
+## Trial server
+
+`python3 bundle.py`, then `python3 trial_server.py [port]` serves `dist/` and the same API as the Worker on
+127.0.0.1, with SQLite in place of D1. Data goes in `~/.local/share/dogwalk/` (or the folder in `DOGWALK_DATA`).
+Phones need HTTPS for the service worker and alerts, so put it behind an HTTPS proxy to try it on a phone.

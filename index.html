@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e5c63">
+  <title>Canine a Dog Walk Here?</title>
+  <meta name="description" content="Where dogs can go in Bass Coast, and until when.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Dog Walk?">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <script>
+    // Text size and theme before first paint, so nothing flashes.
+    try {
+      const s = +localStorage.getItem('size') || 0, t = localStorage.getItem('theme') || 'light';
+      document.documentElement.style.fontSize = [100, 112.5, 125, 150][s] + '%';
+      if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; // light unless chosen otherwise
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="vendor/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=">
+  <link rel="stylesheet" href="vendor/maplibre-gl.css"
+        integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#sheet-body">Skip to the list of places</a>
+
+  <header class="top">
+    <img src="icon-192.png" alt="" width="40" height="40" class="logo">
+    <div class="brand">
+      <h1>Canine a Dog Walk Here?</h1>
+      <p><span id="clock"></span> <span class="tz">· Victorian time</span></p>
+    </div>
+    <button type="button" id="textsize" class="iconbtn" data-icon="text"></button>
+    <button type="button" id="theme" class="iconbtn"></button>
+  </header>
+
+  <div id="planbar" class="planbar" hidden><span data-icon="calendar" aria-hidden="true"></span>
+    <span id="plantext"></span><button type="button" class="link" id="planreset">Back to now</button></div>
+
+  <div id="pickbar" class="planbar pick" hidden><span data-icon="alert" aria-hidden="true"></span>
+    <span id="picktext">Tap the map where you saw the snake.</span><button type="button" class="link" id="pickcancel">Cancel</button></div>
+
+  <main id="main">
+    <p id="mapnote" class="mapnote" hidden>The map background needs signal. Places and times still work.</p>
+    <div id="map" role="region" aria-label="Map of dog walking places. The list has the same information."></div>
+    <button type="button" id="locate" class="fab" aria-label="Find places near me" data-icon="locate"></button>
+
+    <section id="sheet" aria-labelledby="list-heading">
+      <button type="button" id="handle" aria-controls="sheet-body" aria-expanded="false">
+        <span class="grip" aria-hidden="true"></span><span class="vh" id="handle-label">Full-screen list</span>
+      </button>
+      <div id="sheet-body" tabindex="-1">
+        <div id="listview">
+          <h2 id="list-heading" tabindex="-1">Where can my dog go?</h2>
+          <p id="summary"></p>
+          <p id="offline" class="notice" hidden><span data-icon="help" aria-hidden="true"></span>
+            <span><strong>No signal:</strong> showing the copy saved on this phone (rules checked <span id="offline-date"></span>).</span></p>
+
+          <nav class="quick" aria-label="Help">
+            <button type="button" data-page="snake"><span data-icon="alert" aria-hidden="true"></span> Snake?</button>
+            <button type="button" data-page="vets"><span data-icon="steth" aria-hidden="true"></span> Vets</button>
+            <button type="button" data-page="access"><span data-icon="access" aria-hidden="true"></span> Access</button>
+            <button type="button" data-page="about"><span data-icon="info" aria-hidden="true"></span> About</button>
+          </nav>
+
+          <div class="search">
+            <span data-icon="search" aria-hidden="true"></span>
+            <input type="search" id="search" placeholder="Search a beach, park or town" aria-label="Search a beach, park or town" autocomplete="off">
+          </div>
+          <div id="filters" role="group" aria-label="Show only"></div>
+
+          <div class="when">
+            <label for="at"><span data-icon="calendar" aria-hidden="true"></span> Plan ahead</label>
+            <input type="datetime-local" id="at">
+            <button type="button" id="now" class="link" hidden>Back to now</button>
+          </div>
+
+          <div id="season"></div>
+          <p id="snakeseason" class="notice" hidden><span data-icon="alert" aria-hidden="true"></span>
+            <span><strong>Snake season (September to April).</strong> Keep dogs on lead near long grass and dunes.
+            <a href="#snake" data-page="snake">What to do</a></span></p>
+          <p id="plover" class="notice" hidden><span data-icon="bird" aria-hidden="true"></span>
+            <span><strong>Hooded plovers are nesting (August to March).</strong> Temporary signs and fenced areas on
+            beaches are not on this map. Follow them, and keep your dog on a lead nearby.</span></p>
+          <p id="install" class="notice" hidden><span data-icon="paw" aria-hidden="true"></span>
+            <span id="install-text"></span> <button type="button" class="link" id="install-hide">Hide</button></p>
+
+          <details class="legend">
+            <summary>What the colours mean</summary>
+            <ul>
+              <li class="st-off"><span class="swatch"></span><span data-icon="check" aria-hidden="true"></span> Off-lead: let your dog run</li>
+              <li class="st-on"><span class="swatch"></span><span data-icon="lead" aria-hidden="true"></span> On lead only</li>
+              <li class="st-no"><span class="swatch dash"></span><span data-icon="ban" aria-hidden="true"></span> No dogs (dashed line)</li>
+              <li class="st-ask"><span class="swatch dot"></span><span data-icon="help" aria-hidden="true"></span> Not confirmed: check the signs</li>
+              <li><span data-icon="timer" aria-hidden="true"></span> A countdown means the rule changes with the time or season</li>
+            </ul>
+          </details>
+
+          <ul id="list"></ul>
+
+          <div class="suggest">
+            <p>Know a dog-friendly café, track, park or beach that's missing?</p>
+            <button type="button" class="btn" data-page="suggest"><span data-icon="pinplus" aria-hidden="true"></span> Suggest a place</button>
+          </div>
+
+          <footer>
+            <p><strong>The sign at the entrance always wins.</strong> This is an unofficial guide, not Council advice.</p>
+            <p>Anywhere else on public land in Bass Coast: dogs on lead at all times. Carry a poo bag. National parks
+               and many reserves ban dogs.</p>
+            <p>Rules checked <span id="checked"></span>. Map © <a href="https://protomaps.com" target="_blank" rel="noopener">Protomaps</a>, data ©
+               <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.
+               Icons: Lucide (ISC). Font: Nunito (SIL OFL). Map code: Leaflet (BSD-2), MapLibre GL (BSD-3), maplibre-gl-leaflet (ISC), PMTiles and Protomaps basemaps (BSD-3); map icons Mapzen (MIT); map font Noto Sans (SIL OFL).</p>
+          </footer>
+        </div>
+        <article id="detail" hidden></article>
+      </div>
+    </section>
+  </main>
+  <p id="announce" class="vh" role="status" aria-live="polite"></p>
+
+  <script src="vendor/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="></script>
+  <script src="vendor/maplibre-gl.js"
+          integrity="sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF"></script>
+  <script src="vendor/leaflet-maplibre-gl.js"
+          integrity="sha384-tXYNKOHx4T02jMP7YYCtBxPIv1B5gaA5mcVPBzqMp6d7VzWzxJgI2aWF/nJLrQdS"></script>
+  <script src="vendor/pmtiles.js"
+          integrity="sha384-pbKNZbDshUsLnZMIVsn/t+j3xEY9PGfuX5Z22l5rcy/obXz3EwaMx1F5d9sRsJMn"></script>
+  <script src="vendor/basemaps.js"
+          integrity="sha384-fzuU7k7ZWwfZAe1+3h7plrSA6dNazJaM2NsKVwcrReJLK0gwVwyOSyPwROl9m1M0"></script>
+  <script src="rules.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

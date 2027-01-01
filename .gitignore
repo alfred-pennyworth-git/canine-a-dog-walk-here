@@ -1,0 +1,8 @@
+data/osm-raw.json
+data/osm-amenities.json
+__pycache__/
+dist/
+dist.zip
+.claude/
+LOCAL.md
+dogwalk.service
