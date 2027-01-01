@@ -8,7 +8,7 @@
 :root {
   color-scheme: light;
   --bg: #f7f1e6; --surface: #fffaf2; --card: #ffffff; --ink: #1e2b2f; --muted: #56666b;
-  --line: #e8dfcf; --line-strong: #c9bba3; --sel-grey: #6b7377; --sel-ink: #ffffff; --town-bg: #e2f0ee; --town-line: #7fb5b1; --town-ink: #0b4f55; --part-bg: #fbf3e2; --part-line: #d9c49a; --part-panel: #f3e8d2; --brand: #0e5c63; --brand-2: #127a7f; --accent: #f2b134;
+  --line: #e8dfcf; --line-strong: #c9bba3; --sel-grey: #6b7377; --sel-ink: #ffffff; --warn-red: #b3261e; --town-bg: #e2f0ee; --town-line: #7fb5b1; --town-ink: #0b4f55; --part-bg: #fbf3e2; --part-line: #d9c49a; --part-panel: #f3e8d2; --brand: #0e5c63; --brand-2: #127a7f; --accent: #f2b134;
   --focus: #c2410c; --casing: #ffffff; --shadow: 0 1px 2px rgba(60, 45, 20, .08), 0 4px 14px rgba(60, 45, 20, .08);
   --off: #009e73; --off-text: #006e50; --off-soft: #dcf2ea;
   --on: #0072b2; --on-text: #005a8c; --on-soft: #dcebf6;
@@ -20,7 +20,7 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
     --bg: #0d1a1d; --surface: #11232a; --card: #173038; --ink: #e9f1ef; --muted: #a9babc;
-    --line: #23414a; --line-strong: #3b5c66; --sel-grey: #9aa3a6; --sel-ink: #0d1a1d; --town-bg: #123a40; --town-line: #3f8a8c; --town-ink: #d3ecea; --part-bg: #2c2a22; --part-line: #6f6248; --part-panel: #211f19; --brand: #0a3c42; --brand-2: #0f5258; --accent: #f2b134;
+    --line: #23414a; --line-strong: #3b5c66; --sel-grey: #9aa3a6; --sel-ink: #0d1a1d; --warn-red: #ff8a80; --town-bg: #123a40; --town-line: #3f8a8c; --town-ink: #d3ecea; --part-bg: #2c2a22; --part-line: #6f6248; --part-panel: #211f19; --brand: #0a3c42; --brand-2: #0f5258; --accent: #f2b134;
     --focus: #ffb35c; --casing: #0d1a1d; --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 14px rgba(0, 0, 0, .3);
     --off: #2fc496; --off-text: #5ddcb1; --off-soft: #123a30;
     --on: #4aa3e0; --on-text: #7cc0f0; --on-soft: #123049;
@@ -31,7 +31,7 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #0d1a1d; --surface: #11232a; --card: #173038; --ink: #e9f1ef; --muted: #a9babc;
-  --line: #23414a; --line-strong: #3b5c66; --sel-grey: #9aa3a6; --sel-ink: #0d1a1d; --town-bg: #123a40; --town-line: #3f8a8c; --town-ink: #d3ecea; --part-bg: #2c2a22; --part-line: #6f6248; --part-panel: #211f19; --brand: #0a3c42; --brand-2: #0f5258; --accent: #f2b134;
+  --line: #23414a; --line-strong: #3b5c66; --sel-grey: #9aa3a6; --sel-ink: #0d1a1d; --warn-red: #ff8a80; --town-bg: #123a40; --town-line: #3f8a8c; --town-ink: #d3ecea; --part-bg: #2c2a22; --part-line: #6f6248; --part-panel: #211f19; --brand: #0a3c42; --brand-2: #0f5258; --accent: #f2b134;
   --focus: #ffb35c; --casing: #0d1a1d; --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 14px rgba(0, 0, 0, .3);
   --off: #2fc496; --off-text: #5ddcb1; --off-soft: #123a30;
   --on: #4aa3e0; --on-text: #7cc0f0; --on-soft: #123049;
@@ -263,6 +263,9 @@ button.link { font: inherit; font-weight: 800; border: 0; background: none; colo
 .empty .ic { width: 2.2rem; height: 2.2rem; color: var(--line-strong); display: block; margin: 0 auto 8px; }
 footer { font-size: .82rem; color: var(--muted); padding: 18px 2px 8px; }
 footer p { margin: 0 0 8px; }
+footer .signwins, #detail .signwins { margin: 1.2em 0 8px; font-size: 1rem; color: var(--warn-red); }
+.pledge { margin: 4px 0 14px; padding: 10px 12px; border-radius: 12px; background: var(--town-bg); border: 1.5px solid var(--town-line);
+  color: var(--town-ink); font-weight: 800; line-height: 1.35; }
 
 /* ---- place detail */
 #detail { padding-top: 2px; }

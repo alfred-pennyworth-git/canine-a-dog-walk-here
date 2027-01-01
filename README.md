@@ -72,6 +72,8 @@ Checked with axe-core 4.14 (WCAG 2.1 AA): no violations in the list or place vie
 `VERSION` and `RELEASED` in app.js show on the About page. For each release, bump them and `CACHE` in
 sw.js (`dogwalk-<version>`) together; `bundle.py` refuses to build if they differ. 0.x = trial, 1.0 = public launch.
 
+- 0.14.2, 1 Jan 2027: About opens with the no-accounts/no-bullshit line; "The sign at the entrance always wins" on its
+  own line in red (list footer and About).
 - 0.14.1, 1 Jan 2027: Privacy section starts "a privacy-focused service" and now matches the code (spam codes kept
   up to a day, push services, backup map, Cloudflare hosting). Spam codes use a random daily secret (`daySalt` in
   worker.js) so they can't be reversed to an address; Worker logs (observability) off.
