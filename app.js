@@ -1051,8 +1051,8 @@
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
   // WHATSNEW is shown once, in the "Updated" note, to people who had an older version. Leave it '' for no note.
-  const VERSION = '0.16.10', RELEASED = '2027-01-02';
-  const WHATSNEW = 'An Install app button, install steps in About, tidier phone numbers on the Access page, and a plain line under the header.';
+  const VERSION = '0.16.11', RELEASED = '2027-01-02';
+  const WHATSNEW = '';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
     `&body=${encodeURIComponent(`What's wrong (what does the sign say?):\n\n\nPlace: ${p ? p.name + ' (' + p.id + ')' : ''}\nLink: ${location.href}`)}`;

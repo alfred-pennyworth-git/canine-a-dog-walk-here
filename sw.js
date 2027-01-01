@@ -1,5 +1,5 @@
 // Keeps the app, its rules and the Bass Coast map usable with no signal. Every file is served from this site.
-const CACHE = 'dogwalk-0.16.10';
+const CACHE = 'dogwalk-0.16.11';
 const APP = ['./', 'index.html', 'style.css', 'rules.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'data/places.json', 'data/tides.json',
   'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css',
   'vendor/leaflet-maplibre-gl.js', 'vendor/nunito-latin-wght-normal.woff2', 'vendor/pmtiles.js', 'vendor/basemaps.js',
