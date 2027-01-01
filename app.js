@@ -50,6 +50,7 @@
     toilet: '<path d="M7 12h13a1 1 0 0 1 1 1 5 5 0 0 1-5 5h-.598a.5.5 0 0 0-.424.765l1.544 2.47a.5.5 0 0 1-.424.765H5.402a.5.5 0 0 1-.424-.765L7 18"/><path d="M8 18a5 5 0 0 1-5-5V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8"/>',
     fence: '<path d="M4 3 2 5v15c0 .6.4 1 1 1h2c.6 0 1-.4 1-1V5Z"/><path d="M6 8h4"/><path d="M6 18h4"/><path d="m12 3-2 2v15c0 .6.4 1 1 1h2c.6 0 1-.4 1-1V5Z"/><path d="M14 8h4"/><path d="M14 18h4"/><path d="m20 3-2 2v15c0 .6.4 1 1 1h2c.6 0 1-.4 1-1V5Z"/>',
     pinplus: '<path d="M19.914 11.105A7 7 0 0 0 20 10a8 8 0 0 0-16 0c0 4.993 5.539 10.193 7.399 11.799a1 1 0 0 0 1.202 0 32 32 0 0 0 .824-.738"/><circle cx="12" cy="10" r="3"/><path d="M16 18h6"/><path d="M19 15v6"/>',
+    copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
     home: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
     bell: '<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>'
   };
@@ -81,6 +82,7 @@
   }
   $('textsize').onclick = () => {
     size = (size + 1) % SIZES.length; store.set('size', size); applySize(); snapTo(snap, false);
+    if (typeof drawTowns === 'function') drawTowns();
     say(`Text size ${SIZE_NAMES[size]}`);
   };
   applySize();
@@ -244,7 +246,19 @@
     ['capepaterson', 'Cape Paterson', [[-38.685, 145.58], [-38.66, 145.625]]],
     ['inverloch', 'Inverloch', [[-38.66, 145.68], [-38.625, 145.765]]],
   ];
-  const townName = k => (TOWNS.find(t => t[0] === k) || [])[1];
+  // Parts of Phillip Island: a row that opens under the island's button while the island (or a part) is picked.
+  const PARTS = [
+    ['cowes', 'Cowes', [[-38.49, 145.21], [-38.44, 145.28]]],
+    ['ventnor', 'Ventnor', [[-38.505, 145.14], [-38.445, 145.225]]],
+    ['rhyll', 'Rhyll', [[-38.50, 145.28], [-38.455, 145.32]]],
+    ['newhaven', 'Newhaven', [[-38.525, 145.34], [-38.50, 145.37]]],
+    ['woolamai', 'Cape Woolamai', [[-38.57, 145.33], [-38.52, 145.37]]],
+    ['smiths', 'Smiths Beach', [[-38.515, 145.235], [-38.495, 145.27]]],
+    ['surf', 'Surf Beach & Sunderland Bay', [[-38.53, 145.275], [-38.505, 145.325]]],
+  ];
+  const AREAS = [...TOWNS, ...PARTS];
+  const townName = k => (AREAS.find(t => t[0] === k) || [])[1];
+  const isPart = k => PARTS.some(t => t[0] === k);
   let town = null, home = townName(store.get('home')) ? store.get('home') : null;
   function drawTowns() {
     const sel = town ? townName(town) : null;
@@ -253,23 +267,36 @@
         ? `<button type="button" class="home" data-home aria-pressed="true">${svg('home')} Home map</button>`
         : `<button type="button" class="home" data-home aria-pressed="false">${svg('home')} Set as home map</button>`)
       : `<button type="button" class="home" data-home aria-disabled="${home ? 'false' : 'true'}">${svg('home')} ${home ? 'Home: ' + esc(townName(home)) : 'Set as home map'}</button>`;
-    $('towns').innerHTML = TOWNS.map(([k, name]) =>
-      `<button type="button" data-town="${k}" aria-pressed="${k === town}">${k === home ? svg('home') + ' ' : ''}${esc(name)}` +
-      `${k === home ? '<span class="vh"> (home map)</span>' : ''}</button>`).join('') + homeBtn;
+    const btn = ([k, name], pressed) =>
+      `<button type="button" data-town="${k}" aria-pressed="${pressed}">${k === home ? svg('home') + ' ' : ''}${esc(name)}` +
+      `${k === home ? '<span class="vh"> (home map)</span>' : ''}</button>`;
+    const island = town === 'phillip' || isPart(town);
+    $('towns').innerHTML = TOWNS.map(t => btn(t, t[0] === town || (t[0] === 'phillip' && island))).join('') + homeBtn;
+    if (island) { // put the parts row straight after the line that holds the Phillip Island button
+      const all = [...$('towns').children], pi = $('towns').querySelector('[data-town="phillip"]');
+      const last = all.filter(b => b.offsetTop === pi.offsetTop).pop();
+      last.insertAdjacentHTML('afterend', `<div class="parts" role="group" aria-label="Parts of Phillip Island">` +
+        PARTS.map(t => btn(t, t[0] === town)).join('') + '</div>');
+    }
     $('towns').setAttribute('aria-label', sel ? `Towns. Zoomed in on ${sel}.` : 'Zoom to a town');
   }
   function pickTown(k, animate = true) {
     town = k;
-    const b = k ? TOWNS.find(t => t[0] === k)[2] : edge.getBounds();
+    const b = k ? AREAS.find(t => t[0] === k)[2] : edge.getBounds();
     map.fitBounds(b, { ...pad(), maxZoom: 15, animate: animate && !reduceMotion.matches });
     drawTowns();
   }
   $('towns').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.town) {
-      const k = b.dataset.town, again = k === town;
-      pickTown(again ? null : k);
-      say(again ? 'Showing all of Bass Coast.' : `Zoomed in on ${townName(k)}. Tap it again to zoom back out.`);
+      const k = b.dataset.town;
+      // Tapping the picked one zooms back out: a part of the island goes back to the whole island,
+      // the island (while any part is picked) or a town goes back to all of Bass Coast.
+      const again = k === town || (k === 'phillip' && isPart(town));
+      const to = again ? (isPart(k) ? 'phillip' : null) : k;
+      pickTown(to);
+      say(to ? `Zoomed in on ${townName(to)}.${to === 'phillip' && !again ? ' Parts of the island are now listed under it.' : ''} Tap it again to zoom back out.`
+        : 'Showing all of Bass Coast.');
       $('towns').querySelector(`[data-town="${k}"]`)?.focus();
       return;
     }
@@ -284,6 +311,8 @@
     $('towns').querySelector('[data-home]')?.focus();
   });
   if (home) pickTown(home, false); else drawTowns();
+  let townsW = $('towns').clientWidth; // the parts row depends on where the lines break
+  addEventListener('resize', () => { if ($('towns').clientWidth !== townsW) { townsW = $('towns').clientWidth; drawTowns(); } });
 
   // ---- places
   const places = data.places.map(p => ({ ...p, r: data.rules[p.rule] }));
@@ -573,7 +602,9 @@
       (p.kind === 'beach' && nesting(t) ? '<p><strong>Plover nesting season:</strong> look for temporary signs and fences on this beach.</p>' : '') +
       (p.approx ? '<p class="meta">Position or ends are approximate.</p>' : '') + '</section>' +
       `<div class="dactions"><a class="btn primary" href="${dirUrl(p)}"${android ? '' : ' target="_blank" rel="noopener"'}>${svg('nav')} Directions</a>` +
-      (navigator.share ? `<button type="button" class="btn" id="share">${svg('share')} Share</button>` : '') + '</div>' +
+      (navigator.share ? `<button type="button" class="btn" id="share">${svg('share')} Share</button>` : '') +
+      `<button type="button" class="btn" id="copyll">${svg('copy')} Copy coordinates</button></div>` +
+      '<p id="copymsg" class="meta" role="status"></p>' +
       facHTML(p) + accessHTML(p) +
       (CONTACT ? `<p><a class="btn" href="${reportUrl(p)}">${svg('flag')} Report a problem with this place</a></p>` : '') +
       `<details class="sources"><summary>Where this comes from</summary><ul>${links}</ul></details>`;
@@ -842,7 +873,7 @@
       '<a href="https://www.visitbasscoast.com.au/plan-your-trip/accessible-bass-coast" target="_blank" rel="noopener">Accessible Bass Coast</a>. Phone to check before you go: equipment is shared.</p>';
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
-  const VERSION = '0.11', RELEASED = '2027-01-01';
+  const VERSION = '0.12', RELEASED = '2027-01-01';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
     `&body=${encodeURIComponent(`What's wrong (what does the sign say?):\n\n\nPlace: ${p ? p.name + ' (' + p.id + ')' : ''}\nLink: ${location.href}`)}`;
@@ -1106,6 +1137,11 @@
     $('detail').hidden = false;
     $('sheet-body').scrollTop = 0;
     $('back').onclick = () => (history.state?.pushed ? history.back() : close());
+    $('copyll').onclick = async () => {
+      const ll = `${p.centre.lat.toFixed(5)}, ${p.centre.lng.toFixed(5)}`;
+      try { await navigator.clipboard.writeText(ll); $('copymsg').textContent = `Copied ${ll}. Paste it into the search box of Google Maps, Apple Maps or any map app.`; }
+      catch { $('copymsg').textContent = `Coordinates: ${ll}. Copy them from here into any map app.`; }
+    };
     $('share')?.addEventListener('click', () => navigator.share({ title: p.name, text: `${p.name}: ${R.words(p.st).head} (as of ${when(now())}). Always check the signs.`, url: location.href.split('#')[0] + '#' + p.id }).catch(() => {}));
     if (push) {
       if (history.state?.place || history.state?.page) history.replaceState({ place: p.id, pushed: history.state.pushed }, '', '#' + p.id);

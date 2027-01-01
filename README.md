@@ -72,6 +72,9 @@ Checked with axe-core 4.14 (WCAG 2.1 AA): no violations in the list or place vie
 `VERSION` and `RELEASED` in app.js show on the About page. For each release, bump them and `CACHE` in
 sw.js (`dogwalk-<version>`) together; `bundle.py` refuses to build if they differ. 0.x = trial, 1.0 = public launch.
 
+- 0.12, 1 Jan 2027: picking Phillip Island opens a row of its parts under it (Cowes, Ventnor, Rhyll, Newhaven,
+  Cape Woolamai, Smiths Beach, Surf Beach & Sunderland Bay; `PARTS` in app.js); tapping a picked part goes back to
+  the whole island. "Copy coordinates" on each place page (for Google Maps or any map app).
 - 0.11, 1 Jan 2027: town shortcuts above the search box (Grantville, Corinella & Coronet Bay, Phillip Island,
   San Remo, Wonthaggi, Cape Paterson, Inverloch): tap to zoom in (button goes grey), tap again to zoom back out.
   "Set as home map" makes the app open on that town (saved on the phone). Town areas: `TOWNS` in app.js.

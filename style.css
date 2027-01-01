@@ -160,6 +160,10 @@ main { flex: 1; position: relative; min-height: 0; }
   display: inline-flex; align-items: center; justify-content: center; gap: 5px; line-height: 1.15;
 }
 #towns button .ic { width: 15px; height: 15px; flex: none; }
+#towns .parts { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 6px; padding: 7px; border-radius: 14px;
+  background: var(--bg); border: 1.5px solid var(--line); }
+#towns .parts button { font-size: .84rem; min-height: 36px; padding: 5px 9px; }
+#copymsg:empty { display: none; }
 #towns button[aria-pressed="true"] { background: var(--sel-grey); border-color: var(--sel-grey); color: var(--sel-ink); }
 #towns button.home { border-style: dashed; }
 #towns button.home[aria-pressed="true"] { border-style: solid; color: var(--sel-ink); }
