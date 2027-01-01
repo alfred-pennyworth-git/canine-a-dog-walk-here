@@ -1,7 +1,7 @@
 // Cloudflare Worker for Canine a Dog Walk Here? (see README, "Cloudflare").
 // Cloudflare builds this from the GitHub repository: build command `python3 bundle.py`, deploy command `npx wrangler deploy`.
 {
-  "name": "dogwalk",
+  "name": "canine-a-dog-walk-here",
   "main": "worker.js",
   "compatibility_date": "2026-11-01",
   // The app's files, made by bundle.py. Cloudflare serves these itself; worker.js only runs for /api/.

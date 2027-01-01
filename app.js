@@ -118,9 +118,33 @@
     park_a: '#d7e6d2', park_b: '#b3d8b0', wood_a: '#d3e3cc', wood_b: '#a9d0a0', scrub_a: '#d6e3d0', scrub_b: '#b2d4ad', pedestrian: '#e9e2d2' };
   const DARKMAP = { background: '#14252a', earth: '#15262b', water: '#0b2d36', beach: '#2a2a23', sand: '#25251f',
     park_a: '#16302a', park_b: '#1a382f', wood_a: '#172e28', wood_b: '#1a352d', scrub_a: '#172e29', scrub_b: '#1a342d', pedestrian: '#1a2b30' };
+  // Reads pieces of the map file. Some hosts (Cloudflare static assets) ignore "send only these bytes" and send
+  // the whole file: then keep it, save it for offline use, and cut the pieces from it here.
+  const mapSource = {
+    whole: null,
+    getKey: () => MAPFILE,
+    async getBytes(offset, length) {
+      const piece = async w => ({ data: await (await w).slice(offset, offset + length).arrayBuffer() });
+      if (this.whole) return piece(this.whole);
+      const r = await fetch(MAPFILE, { headers: { Range: `bytes=${offset}-${offset + length - 1}` } });
+      if (r.status === 206) return { data: await r.arrayBuffer() };
+      if (r.status !== 200) throw new Error('Map file: HTTP ' + r.status);
+      if (!this.whole) {
+        this.whole = r.blob();
+        this.whole.then(b => ('caches' in window) && caches.open(MAPCACHE).then(c =>
+          c.put(MAPFILE, new Response(b, { headers: { 'content-type': 'application/octet-stream' } })))).catch(() => {});
+        this.whole.catch(() => { this.whole = null; });
+      } else r.body?.cancel();
+      return piece(this.whole);
+    }
+  };
   let pmtilesOn = false;
   function mapStyle() {
-    if (!pmtilesOn) { maplibregl.addProtocol('pmtiles', new pmtiles.Protocol().tile); pmtilesOn = true; }
+    if (!pmtilesOn) {
+      const protocol = new pmtiles.Protocol();
+      protocol.add(new pmtiles.PMTiles(mapSource));
+      maplibregl.addProtocol('pmtiles', protocol.tile); pmtilesOn = true;
+    }
     const dark = isDark(), assets = new URL('vendor/', location.href).href;
     return { version: 8, glyphs: assets + 'fonts/{fontstack}/{range}.pbf', sprite: assets + 'sprites/' + (dark ? 'dark' : 'light'),
       sources: { protomaps: { type: 'vector', url: 'pmtiles://' + MAPFILE, attribution: ATTR } },
@@ -132,8 +156,9 @@
       const c = await caches.open(MAPCACHE);
       for (const k of await c.keys()) if (k.url !== MAPFILE) await c.delete(k); // an older map file
       if (await c.match(MAPFILE)) return;
-      const r = await fetch(MAPFILE);
-      if (r.status === 200 && (r.headers.get('content-type') || '').match(/octet|pmtiles|application/)) await c.put(MAPFILE, r);
+      const r = await fetch(MAPFILE); // Cloudflare sends it with no content type; only refuse a web page
+      if (r.status === 200 && !/text\/html/.test(r.headers.get('content-type') || ''))
+        await c.put(MAPFILE, new Response(await r.blob(), { headers: { 'content-type': 'application/octet-stream' } }));
     } catch { /* try again next visit */ }
   }
   const webgl = (() => { try { const c = document.createElement('canvas'); return !!c.getContext('webgl2'); } catch { return false; } })();
@@ -756,7 +781,7 @@
       '<a href="https://www.visitbasscoast.com.au/plan-your-trip/accessible-bass-coast" target="_blank" rel="noopener">Accessible Bass Coast</a>. Phone to check before you go: equipment is shared.</p>';
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
-  const VERSION = '0.10', RELEASED = '2026-12-31';
+  const VERSION = '0.10.1', RELEASED = '2027-01-01';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
     `&body=${encodeURIComponent(`What's wrong (what does the sign say?):\n\n\nPlace: ${p ? p.name + ' (' + p.id + ')' : ''}\nLink: ${location.href}`)}`;

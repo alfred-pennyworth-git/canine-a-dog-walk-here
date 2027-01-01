@@ -72,6 +72,8 @@ Checked with axe-core 4.14 (WCAG 2.1 AA): no violations in the list or place vie
 `VERSION` and `RELEASED` in app.js show on the About page. For each release, bump them and `CACHE` in
 sw.js (`dogwalk-<version>`) together; `bundle.py` refuses to build if they differ. 0.x = trial, 1.0 = public launch.
 
+- 0.10.1, 1 Jan 2027: first version on Cloudflare. The map works with hosts that ignore byte ranges (Cloudflare
+  static assets send the whole file: the page keeps it, saves it for offline use and cuts the pieces itself).
 - 0.10, 31 Dec 2026: offline Bass Coast map (Protomaps file on this site, replaces OpenFreeMap); alerts for saved
   places; Cloudflare set-up moves from Pages + KV to a Worker + D1 (cron for alerts; KV's free list limit was too low).
 - 0.9.1, 31 Dec 2026: snake reports are a spot and a time only (free-text note dropped, for Play Store user-content rules).
@@ -84,17 +86,17 @@ personal name. Before making the repository public, pick a licence. The map, pla
 OpenStreetMap (ODbL: keep the credit, share alike). Notes about one machine's setup go in `LOCAL.md`, which is not
 in git.
 
-## Cloudflare (to do)
+## Cloudflare
 
-A Worker with static assets (not Pages: Pages has no scheduled jobs, which alerts need). Free plan.
-1. Create the Cloudflare account with canineadogwalkhere@proton.me. Pick a workers.dev subdomain (the app will be
-   at `dogwalk.<subdomain>.workers.dev`; `name` in wrangler.jsonc sets the first part).
-2. Storage & databases > D1 > Create database, name `dogwalk`. Put its ID in `wrangler.jsonc` and push.
-3. Workers & Pages > Create > Import a repository: connect GitHub (allow only this repository), pick it.
-   Build command `python3 bundle.py`, deploy command `npx wrangler deploy`. Every push to main then deploys.
-4. Check at launch: the map loads (byte ranges from static assets), a snake report, and alerts on a real phone.
-5. Web Analytics: Analytics & logs > Web Analytics > Add a site, then add its one-line script to index.html
-   (cookie-free; the About page already says visits are counted). Workers' own request counts need nothing.
+Live at https://canine-a-dog-walk-here.canineadogwalkhere.workers.dev (set up 1 Jan 2027). A Worker with static
+assets (not Pages: Pages has no scheduled jobs, which alerts need), D1 database `dogwalk` bound as `DB`, free plan.
+Cloudflare builds from GitHub: every push to main runs `python3 bundle.py` then `npx wrangler deploy`. The Worker is
+named after the Cloudflare project (`canine-a-dog-walk-here`, also `name` in wrangler.jsonc). The D1 tables are made
+on first use.
+- Static assets ignore byte ranges (the whole map file comes back with status 200 and no content type); app.js
+  handles that. Keep the map file under 25 MiB (the static-asset limit).
+- Still to do: alerts on a real phone, a snake report, and Web Analytics (Analytics & logs > Web Analytics > Add a
+  site, then its one-line script in index.html; the About page already says visits are counted).
 
 ## Publishing
 
