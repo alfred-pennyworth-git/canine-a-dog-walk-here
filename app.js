@@ -1003,7 +1003,7 @@
       SEC('a1', 'Free beach equipment to borrow', `<ul><li><strong>Mobi-Chair</strong> floating beach wheelchair and 5 m of beach matting: ${spot('pivic', 'Phillip Island Visitor Information Centre (Newhaven)')} or ${spot('bern', 'Berninneit (Cowes)')}.</li>` +
         `<li><strong>Hippocampe</strong> all-terrain wheelchair: ${spot('invic')}.</li>` +
         `<li><strong>Beach Walker</strong> rollators: ${spot('grant')} or ${spot('wcivic')}.</li></ul>` +
-        `<p>Ask ahead: Phillip Island ${tel('1300 366 422')} Inverloch ${tel('1300 762 433')}</p>`) +
+        `<p>Ask ahead by phone:</p><ul class="telrows"><li><span>Phillip Island</span>${tel('1300 366 422')}</li><li><span>Inverloch</span>${tel('1300 762 433')}</li></ul>`) +
       SEC('a2', 'Changing Places rooms', `<p>${spot('transit')}; ${spot('hub', 'Phillip Island Health Hub (50-54 Church St, Cowes)')}; ${spot('bern', 'behind Berninneit (56 Church St, Cowes)')}; ${spot('smiths')}; ${spot('apex')} and ${spot('guide', 'Guide Park (Wonthaggi)')}; ${spot('penguin')}. They open with an MLAK key.</p>`) +
       SEC('a3', 'Beaches with easier access', `<ul><li>${spot('smiths')}: accessible parking, an upgraded beach ramp, accessible toilets including Changing Places, picnic tables and water. Dogs are not allowed there in the summer daytime.</li>` +
         `<li>${spot('cowesfs')}: ramp to the beach; ${spot('anderson')} can be easier during the Esplanade works. Dogs are not allowed on Cowes Main Beach.</li></ul>` +
@@ -1013,7 +1013,7 @@
       '<a href="https://www.visitbasscoast.com.au/plan-your-trip/accessible-bass-coast" target="_blank" rel="noopener">Accessible Bass Coast</a>. Phone to check before you go: equipment is shared.</p>';
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
-  const VERSION = '0.16.6', RELEASED = '2027-01-01';
+  const VERSION = '0.16.7', RELEASED = '2027-01-01';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
     `&body=${encodeURIComponent(`What's wrong (what does the sign say?):\n\n\nPlace: ${p ? p.name + ' (' + p.id + ')' : ''}\nLink: ${location.href}`)}`;
