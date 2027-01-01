@@ -72,6 +72,7 @@ Checked with axe-core 4.14 (WCAG 2.1 AA): no violations in the list or place vie
 `VERSION` and `RELEASED` in app.js show on the About page. For each release, bump them and `CACHE` in
 sw.js (`dogwalk-<version>`) together; `bundle.py` refuses to build if they differ. 0.x = trial, 1.0 = public launch.
 
+- 0.16.5, 1 Jan 2027: the app's address is now dogwalkhere.au; the old workers.dev address sends people on to it.
 - 0.16.4, 1 Jan 2027: filter buttons wrap onto more lines on wide screens (all 13 show; a mouse couldn't scroll
   the row); on phones the row's right edge fades while more filters are off screen.
 - 0.16.3, 1 Jan 2027: a phone can remove its own snake report at once ("Remove my report": the server keeps only a
@@ -137,7 +138,9 @@ in `LICENSE-OTHER.md`.
 
 ## Cloudflare
 
-Live at https://canine-a-dog-walk-here.canineadogwalkhere.workers.dev (set up 1 Jan 2027). A Worker with static
+Live at https://dogwalkhere.au (domain added 1 Jan 2027; www redirects to it with a Cloudflare Redirect Rule). The
+first address, https://canine-a-dog-walk-here.canineadogwalkhere.workers.dev, still serves the files, but index.html
+sends visitors on to dogwalkhere.au. A Worker with static
 assets (not Pages: Pages has no scheduled jobs, which alerts need), D1 database `dogwalk` bound as `DB`, free plan.
 Cloudflare builds from GitHub: every push to main runs `python3 bundle.py` then `npx wrangler deploy`. The Worker is
 named after the Cloudflare project (`canine-a-dog-walk-here`, also `name` in wrangler.jsonc). The D1 tables are made
