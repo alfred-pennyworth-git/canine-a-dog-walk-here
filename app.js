@@ -252,7 +252,7 @@
     ['ventnor', 'Ventnor', [[-38.505, 145.14], [-38.445, 145.225]]],
     ['rhyll', 'Rhyll', [[-38.50, 145.28], [-38.455, 145.32]]],
     ['newhaven', 'Newhaven', [[-38.525, 145.34], [-38.50, 145.37]]],
-    ['woolamai', 'Cape Woolamai', [[-38.57, 145.33], [-38.52, 145.37]]],
+    ['woolamai', 'Cape Woolamai', [[-38.563, 145.274], [-38.497, 145.391]]], // set from James's view: Surf Beach to San Remo
     ['smiths', 'Smiths Beach', [[-38.515, 145.235], [-38.495, 145.27]]],
     ['surf', 'Surf Beach & Sunderland Bay', [[-38.53, 145.275], [-38.505, 145.325]]],
   ];
@@ -873,7 +873,7 @@
       '<a href="https://www.visitbasscoast.com.au/plan-your-trip/accessible-bass-coast" target="_blank" rel="noopener">Accessible Bass Coast</a>. Phone to check before you go: equipment is shared.</p>';
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
-  const VERSION = '0.12', RELEASED = '2027-01-01';
+  const VERSION = '0.12.1', RELEASED = '2027-01-01';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
     `&body=${encodeURIComponent(`What's wrong (what does the sign say?):\n\n\nPlace: ${p ? p.name + ' (' + p.id + ')' : ''}\nLink: ${location.href}`)}`;
