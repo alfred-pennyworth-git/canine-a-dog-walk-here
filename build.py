@@ -114,6 +114,7 @@ SOURCES = {
     "travelnuity": ["Travelnuity: dog friendly Phillip Island",
                     "https://www.travelnuity.com/dog-friendly-phillip-island/"],
     "offwewag": ["Off We Wag: dog friendly places to eat", "https://offwewag.com.au/places-to-eat/"],
+    "local": ["Local report, January 2027 (no web listing yet)", ""],
     "verandah": ["Verandah Retreat guide",
                  "https://www.verandahretreat.com.au/phillip-island-guide/dog-friendly-phillip-island"],
 }
@@ -515,6 +516,7 @@ def main():
         ("Waterboy Cafe", "Cowes", (-38.45004, 145.23966), ["offwewag"]),
         ("Esplanade Hotel", "Inverloch", (-38.63419, 145.72889), ["offwewag"]),
         ("San Remo Fisherman's Co-op", "San Remo", (-38.52101, 145.36465), ["travelnuity"]),
+        ("Wetlands Farm (was Wild Food Farm)", "Rhyll", (-38.46497, 145.29668), ["local"]),
     ]:
         point(name, town, "venue", "on", at, src, ring)
 

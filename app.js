@@ -508,7 +508,7 @@
     return `https://www.openstreetmap.org/directions?to=${lat.toFixed(5)}%2C${lng.toFixed(5)}`;
   }
   function detailHTML(p, t) {
-    const links = p.src.map(s => `<li><a href="${data.sources[s][1]}" target="_blank" rel="noopener">${esc(data.sources[s][0])}</a></li>`).join('');
+    const links = p.src.map(s => data.sources[s][1] ? `<li><a href="${data.sources[s][1]}" target="_blank" rel="noopener">${esc(data.sources[s][0])}</a></li>` : `<li>${esc(data.sources[s][0])}</li>`).join('');
     return `<button type="button" class="back" id="back">${svg('back')} All places</button>` +
       `<div class="dtitle st-${p.st.state}"><span class="kicon">${svg(KICON[p.kind])}</span><div>` +
       `<h2 id="dname" tabindex="-1">${esc(p.name)}</h2><p class="meta">${KIND1[p.kind]}${p.town ? ' · ' + esc(p.town) : ''}${p.dist != null ? ' · ' + km(p.dist) + ' away' : ''}</p></div></div>` +
@@ -789,7 +789,7 @@
       '<a href="https://www.visitbasscoast.com.au/plan-your-trip/accessible-bass-coast" target="_blank" rel="noopener">Accessible Bass Coast</a>. Phone to check before you go: equipment is shared.</p>';
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
-  const VERSION = '0.10.4', RELEASED = '2027-01-01';
+  const VERSION = '0.10.5', RELEASED = '2027-01-01';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
     `&body=${encodeURIComponent(`What's wrong (what does the sign say?):\n\n\nPlace: ${p ? p.name + ' (' + p.id + ')' : ''}\nLink: ${location.href}`)}`;

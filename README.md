@@ -72,6 +72,8 @@ Checked with axe-core 4.14 (WCAG 2.1 AA): no violations in the list or place vie
 `VERSION` and `RELEASED` in app.js show on the About page. For each release, bump them and `CACHE` in
 sw.js (`dogwalk-<version>`) together; `bundle.py` refuses to build if they differ. 0.x = trial, 1.0 = public launch.
 
+- 0.10.5, 1 Jan 2027: Wetlands Farm, Rhyll (was Wild Food Farm; dog friendly, local report). Sources can be a
+  report with no link.
 - 0.10.4, 1 Jan 2027: backup map (phones without WebGL) in dark mode keeps land lighter than the sea.
 - 0.10.3, 1 Jan 2027: Cloudflare Web Analytics on.
 - 0.10.2, 1 Jan 2027: dark map with lighter land and a deeper blue sea (more contrast); "Report at my location"
