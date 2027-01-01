@@ -1013,7 +1013,7 @@
       '<a href="https://www.visitbasscoast.com.au/plan-your-trip/accessible-bass-coast" target="_blank" rel="noopener">Accessible Bass Coast</a>. Phone to check before you go: equipment is shared.</p>';
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
-  const VERSION = '0.16.5', RELEASED = '2027-01-01';
+  const VERSION = '0.16.6', RELEASED = '2027-01-01';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
     `&body=${encodeURIComponent(`What's wrong (what does the sign say?):\n\n\nPlace: ${p ? p.name + ' (' + p.id + ')' : ''}\nLink: ${location.href}`)}`;
@@ -1196,6 +1196,9 @@
         '<li>Visits are counted with Cloudflare Web Analytics, which uses no cookies and does not follow you across sites.</li>' +
         '<li>The map of Bass Coast comes from this site and is saved on your phone (about 10 MB) after your first visit, so it works with no signal. No map company sees where you look. Phones with Data Saver on skip saving it. Phones that cannot draw this map get plain OpenStreetMap pictures instead, loaded from OpenStreetMap\'s servers.</li>' +
         `<li>The app is hosted by Cloudflare (a US company). Like any website host, it sees your internet address when you connect; the app does not keep it. Questions, or a request to delete something: <a href="mailto:${CONTACT}">${esc(CONTACT)}</a>.</li></ul>`) +
+      SEC('abs', 'Source code', '<p>Canine a Dog Walk Here? is open source. Anyone can check how it works or reuse it: ' +
+        '<a href="https://github.com/alfred-pennyworth-git/canine-a-dog-walk-here" target="_blank" rel="noopener">the code is on GitHub</a> ' +
+        'under the GNU AGPL-3.0 licence, so changed copies that others use must share their code too. The dog artwork and app icons are not part of that licence.</p>') +
       SEC('ab3', 'Credits and disclaimers', '<p>Map data © OpenStreetMap contributors. Map © Protomaps; map style CC0, map icons Mapzen (MIT), map font Noto Sans. Icons: Lucide. Font: Nunito. Map code: Leaflet, MapLibre GL and PMTiles.</p>' +
         '<p><strong>Tides:</strong> Tide predictions © Commonwealth of Australia, Bureau of Meteorology. This product is based on Bureau of Meteorology information that has subsequently been modified. ' +
         'The Bureau does not necessarily support or endorse, or have any connection with, the product. In respect of that part of the information which is sourced from the Bureau, and to the maximum extent permitted by law: ' +

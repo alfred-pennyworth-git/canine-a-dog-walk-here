@@ -72,6 +72,7 @@ Checked with axe-core 4.14 (WCAG 2.1 AA): no violations in the list or place vie
 `VERSION` and `RELEASED` in app.js show on the About page. For each release, bump them and `CACHE` in
 sw.js (`dogwalk-<version>`) together; `bundle.py` refuses to build if they differ. 0.x = trial, 1.0 = public launch.
 
+- 0.16.6, 1 Jan 2027: About has a Source code section linking the public GitHub repository (AGPL-3.0).
 - 0.16.5, 1 Jan 2027: the app's address is now dogwalkhere.au; the old workers.dev address sends people on to it.
 - 0.16.4, 1 Jan 2027: filter buttons wrap onto more lines on wide screens (all 13 show; a mouse couldn't scroll
   the row); on phones the row's right edge fades while more filters are off screen.
@@ -126,7 +127,8 @@ sw.js (`dogwalk-<version>`) together; `bundle.py` refuses to build if they diffe
 
 ## Code on GitHub
 
-Repository `alfred-pennyworth-git/canine-a-dog-walk-here`: private until the owner makes it public. Commits are made as
+Public repository: https://github.com/alfred-pennyworth-git/canine-a-dog-walk-here (made public 1 Jan 2027; it was
+deleted and recreated that day so no copy of the pre-release history remains). Commits are made as
 "Canine a Dog Walk Here" <canineadogwalkhere@proton.me>, not a personal name. Notes about one machine's setup go in
 `LOCAL.md`, which is not in git.
 
