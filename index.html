@@ -2,8 +2,10 @@
 <html lang="en-AU">
 <head>
   <meta charset="utf-8">
-  <!-- The app moved to dogwalkhere.au: the old Cloudflare address sends people on (path kept). -->
-  <script>if (/\.workers\.dev$/.test(location.hostname)) location.replace('https://dogwalkhere.au' + location.pathname + location.search + location.hash);</script>
+  <script>if (/^preview-/.test(location.hostname)) document.documentElement.classList.add('is-preview');</script>
+  <!-- The app moved to dogwalkhere.au: the old Cloudflare address sends people on (path kept).
+       Only that exact address: preview links (preview-….workers.dev) must stay put. -->
+  <script>if (location.hostname === 'canine-a-dog-walk-here.canineadogwalkhere.workers.dev') location.replace('https://dogwalkhere.au' + location.pathname + location.search + location.hash);</script>
   <link rel="canonical" href="https://dogwalkhere.au/">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0e5c63">
@@ -108,6 +110,17 @@
           <p id="install" class="notice" hidden><span data-icon="paw" aria-hidden="true"></span>
             <span id="install-text"></span> <button type="button" class="btn primary" id="install-go" hidden>Install app</button>
             <button type="button" class="link" id="install-hide">Hide</button></p>
+          <dialog id="iosinstall" aria-labelledby="iosinstall-h">
+            <h2 id="iosinstall-h">Add to your Home Screen</h2>
+            <ol>
+              <li>In Safari, tap <strong>Share</strong> <span data-icon="share" class="ibox" aria-hidden="true"></span>.
+                It is at the bottom of the screen (top right on iPad). If you cannot see it, tap <strong>More</strong> <span data-icon="dots" class="ibox" aria-hidden="true"></span> first.</li>
+              <li>Scroll down the list and tap <strong>Add to Home Screen</strong> <span data-icon="addsq" class="ibox" aria-hidden="true"></span>.</li>
+              <li>Tap <strong>Add</strong>. The app appears on your Home Screen with its own icon.</li>
+            </ol>
+            <p class="meta">From then on, open it from that icon. It works offline, and alerts can be turned on there.</p>
+            <button type="button" class="btn primary" id="iosinstall-close">Got it</button>
+          </dialog>
 
           <details class="legend">
             <summary>What the colours mean</summary>

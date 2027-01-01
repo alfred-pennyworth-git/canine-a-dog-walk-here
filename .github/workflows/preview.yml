@@ -1,0 +1,45 @@
+name: Preview on Cloudflare
+
+# Pushes to the preview branch upload a new version of the Worker WITHOUT making it live.
+# It is served at https://preview-canine-a-dog-walk-here.canineadogwalkhere.workers.dev
+# (same snake and alert database as the live app). dogwalkhere.au is not touched.
+
+on:
+  push:
+    branches: [preview]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Build
+        run: python3 bundle.py
+      - name: Upload preview version
+        shell: bash
+        run: |
+          # Email addresses (Cloudflare account names contain one) are blanked in the public log.
+          set +e
+          npx --yes wrangler@4 versions upload --preview-alias preview --message "preview ${GITHUB_SHA::7}" 2>&1 | sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/[email hidden]/g' | tee upload.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            msg=$(tail -n 30 upload.log | sed 's/%/%25/g; s/\r/%0D/g' | sed ':a;N;$!ba;s/\n/%0A/g')
+            echo "::error title=wrangler versions upload failed::$msg"
+          else
+            url=$(grep -o -E 'https://preview-[A-Za-z0-9.-]+\.workers\.dev' upload.log | head -1)
+            echo "::notice title=Preview link::${url:-see the log}"
+          fi
+          exit "$status"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
