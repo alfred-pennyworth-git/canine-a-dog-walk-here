@@ -72,6 +72,7 @@ Checked with axe-core 4.14 (WCAG 2.1 AA): no violations in the list or place vie
 `VERSION` and `RELEASED` in app.js show on the About page. For each release, bump them and `CACHE` in
 sw.js (`dogwalk-<version>`) together; `bundle.py` refuses to build if they differ. 0.x = trial, 1.0 = public launch.
 
+- 0.10.3, 1 Jan 2027: Cloudflare Web Analytics on.
 - 0.10.2, 1 Jan 2027: dark map with lighter land and a deeper blue sea (more contrast); "Report at my location"
   says how far outside Bass Coast the phone puts you, and how accurate that is, instead of just refusing.
 - 0.10.1, 1 Jan 2027: first version on Cloudflare. The map works with hosts that ignore byte ranges (Cloudflare
@@ -97,8 +98,9 @@ named after the Cloudflare project (`canine-a-dog-walk-here`, also `name` in wra
 on first use.
 - Static assets ignore byte ranges (the whole map file comes back with status 200 and no content type); app.js
   handles that. Keep the map file under 25 MiB (the static-asset limit).
-- Still to do: alerts on a real phone, a snake report, and Web Analytics (Analytics & logs > Web Analytics > Add a
-  site, then its one-line script in index.html; the About page already says visits are counted).
+- Still to do: alerts on a real phone and a snake report.
+- Web Analytics: on since 1 Jan 2027 (one script line at the end of index.html, cookie-free; the About page says
+  visits are counted). Dashboard: Analytics & logs > Web analytics.
 
 ## Publishing
 
