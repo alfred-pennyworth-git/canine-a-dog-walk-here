@@ -11,15 +11,14 @@
   const darkPref = matchMedia('(prefers-color-scheme: dark)');
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const android = /Android/.test(navigator.userAgent);
-  // Install button: browsers that allow it (Chrome, Edge, Samsung Internet) fire this early, so catch it first.
+  // Install buttons. Browsers that allow a real install (Chrome, Edge, Samsung Internet) fire this early, so catch it first.
+  // iPhone and iPad allow no install prompt, so their button opens the steps. About shows both buttons to everyone;
+  // the banner shows only the one for this device.
   let installEvt = null, installReady = false;
   const INSTALL_LABEL = 'Install app' + (android ? '<small class="btn-sub">for Android only</small>' : '');
-  // iPhone and iPad cannot install from a button (Apple allows no install prompt), so their button opens the steps.
-  const IOS_LABEL = /iPad/.test(navigator.userAgent) || navigator.platform === 'MacIntel' ? 'Install on iPad' : 'Install on iPhone';
-  function iosGuide() {
-    const d = $('iosinstall');
-    if (!d.open) d.showModal();
-  }
+  const IOS_LABEL = /iPad/.test(navigator.userAgent) || (ios && navigator.platform === 'MacIntel') ? 'Install on iPad' : 'Install on iPhone';
+  const guide = id => { const d = $(id); if (!d.open) d.showModal(); };
+  const androidTap = () => installEvt ? doInstall() : guide('androidinstall'); // real install where allowed, else the steps
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; showInstall(); });
   addEventListener('appinstalled', () => { installEvt = null; const n = $('install'); if (n) n.hidden = true; aboutInstall(); });
   async function doInstall() {
@@ -36,14 +35,12 @@
     const p = $('abinst');
     if (!p) return;
     const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-    if (installed) { p.textContent = 'The app is installed on this device.'; p.hidden = false; }
-    else if (installEvt) {
-      p.innerHTML = 'Or install it with one tap: <button type="button" class="btn primary" id="abinst-go">' + INSTALL_LABEL + '</button>';
-      $('abinst-go').onclick = doInstall; p.hidden = false;
-    } else if (ios) {
-      p.innerHTML = 'Or see how, step by step: <button type="button" class="btn primary" id="abinst-go">' + IOS_LABEL + '</button>';
-      $('abinst-go').onclick = iosGuide; p.hidden = false;
-    } else p.hidden = true;
+    p.innerHTML = (installed ? '<p>The app is installed on this device.</p>' : '') +
+      '<div class="dactions"><button type="button" class="btn primary" id="abinst-android">Install on Android</button>' +
+      `<button type="button" class="btn primary" id="abinst-ios">Install on iPhone or iPad</button></div>`;
+    $('abinst-android').onclick = androidTap;
+    $('abinst-ios').onclick = () => guide('iosinstall');
+    p.hidden = false;
   }
   function showInstall() {
     aboutInstall();
@@ -51,10 +48,13 @@
     if (!installReady || !box) return;
     const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
     if (installed || store.get('installHidden') === '1') { box.hidden = true; return; }
-    $('install-go').hidden = !installEvt && !ios;
-    if (installEvt || ios) $('install-text').textContent = 'Keep this as an app, with its own icon. It works offline.';
-    else if (android) $('install-text').textContent = 'Keep this as an app: in Chrome tap ⋮, then "Add to Home screen".';
+    const go = $('install-go');
+    if (installEvt) { go.innerHTML = INSTALL_LABEL; go.onclick = doInstall; }
+    else if (ios) { go.innerHTML = IOS_LABEL; go.onclick = () => guide('iosinstall'); }
+    else if (android) { go.textContent = 'Install on Android'; go.onclick = () => guide('androidinstall'); }
     else { box.hidden = true; return; }
+    $('install-text').textContent = 'Keep this as an app, with its own icon. It works offline.';
+    go.hidden = false;
     box.hidden = false;
   }
 
@@ -82,6 +82,8 @@
     nav: '<path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z"/>',
     timer: '<line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/>',
     addsq: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 12h8"/><path d="M12 8v8"/>',
+    vdots: '<circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/>',
+    menu: '<path d="M4 12h16"/><path d="M4 18h16"/><path d="M4 6h16"/>',
     dots: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
     share: '<path d="M12 2v13"/><path d="m16 6-4-4-4 4"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>',
     star: '<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"/>',
@@ -1059,8 +1061,8 @@
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
   // WHATSNEW is shown once, in the "Updated" note, to people who had an older version. Leave it '' for no note.
-  const VERSION = '0.16.13', RELEASED = '2027-01-02';
-  const WHATSNEW = 'iPhones get an Install on iPhone button that shows the steps, the Android button says it is for Android, and the no-dog coastline buttons keep your zoom.';
+  const VERSION = '0.16.14', RELEASED = '2027-01-02';
+  const WHATSNEW = 'Install buttons for Android and iPhone, with the steps shown for each, and the no-dog coastline buttons keep your zoom.';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
     `&body=${encodeURIComponent(`What's wrong (what does the sign say?):\n\n\nPlace: ${p ? p.name + ' (' + p.id + ')' : ''}\nLink: ${location.href}`)}`;
@@ -1240,7 +1242,7 @@
         '<ul><li><strong>Android, Chrome:</strong> tap ⋮ at the top right, then "Add to Home screen" or "Install app".</li>' +
         '<li><strong>Android, Samsung Internet:</strong> tap ☰ at the bottom, then "Add page to", then "Home screen".</li>' +
         '<li><strong>iPhone or iPad, Safari:</strong> tap Share (the square with an arrow; if you cannot see it, tap ⋯ first), then "Add to Home Screen".</li></ul>' +
-        '<p id="abinst" hidden></p>') +
+        '<div id="abinst" hidden></div>') +
       SEC('ab2', 'Privacy', '<ul><li>Canine a Dog Walk Here? is a privacy-focused service: no accounts, no cookies, no ads, and nothing about you is sold or shared.</li>' +
         '<li>Your location is used on your phone only, to sort places by distance. It is not sent anywhere, unless you choose to report a snake or suggest a place at your location.</li>' +
         '<li>Snake reports hold only the spot and the time, are public for 24 hours, then deleted. To stop spam, a scrambled code of your connection is kept for up to a day; it cannot be turned back into your internet address.</li>' +
@@ -1428,10 +1430,10 @@
 
   // ---- add to home screen hint
   $('install-hide').onclick = () => { $('install').hidden = true; store.set('installHidden', '1'); };
-  $('install-go').innerHTML = ios ? IOS_LABEL : INSTALL_LABEL;
-  $('install-go').onclick = ios ? iosGuide : doInstall;
-  $('iosinstall-close').onclick = () => $('iosinstall').close();
-  $('iosinstall').onclick = e => { if (e.target === $('iosinstall')) $('iosinstall').close(); }; // tap outside closes
+  for (const id of ['iosinstall', 'androidinstall']) {
+    $(id + '-close').onclick = () => $(id).close();
+    $(id).onclick = e => { if (e.target === $(id)) $(id).close(); }; // tap outside closes
+  }
   installReady = true;
   // ---- "Updated" note: once, for people who had an older version (not on a first visit)
   // Versions before 0.16.10 kept no seenVersion; a page already run by the offline worker means a returning visitor.

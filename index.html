@@ -111,7 +111,7 @@
             <span id="install-text"></span> <button type="button" class="btn primary" id="install-go" hidden>Install app</button>
             <button type="button" class="link" id="install-hide">Hide</button></p>
           <dialog id="iosinstall" aria-labelledby="iosinstall-h">
-            <h2 id="iosinstall-h">Add to your Home Screen</h2>
+            <h2 id="iosinstall-h">Install on iPhone or iPad</h2>
             <ol>
               <li>In Safari, tap <strong>Share</strong> <span data-icon="share" class="ibox" aria-hidden="true"></span>.
                 It is at the bottom of the screen (top right on iPad). If you cannot see it, tap <strong>More</strong> <span data-icon="dots" class="ibox" aria-hidden="true"></span> first.</li>
@@ -120,6 +120,17 @@
             </ol>
             <p class="meta">From then on, open it from that icon. It works offline, and alerts can be turned on there.</p>
             <button type="button" class="btn primary" id="iosinstall-close">Got it</button>
+          </dialog>
+          <dialog id="androidinstall" aria-labelledby="androidinstall-h">
+            <h2 id="androidinstall-h">Install on Android</h2>
+            <ol>
+              <li>In Chrome, tap <strong>More</strong> <span data-icon="vdots" class="ibox" aria-hidden="true"></span> at the top right.
+                In Samsung Internet, tap <strong>Menu</strong> <span data-icon="menu" class="ibox" aria-hidden="true"></span> at the bottom.</li>
+              <li>Tap <strong>Add to Home screen</strong> or <strong>Install app</strong>. In Samsung Internet, tap <strong>Add page to</strong>, then <strong>Home screen</strong>.</li>
+              <li>Tap <strong>Install</strong> or <strong>Add</strong>. The app appears on your Home screen with its own icon.</li>
+            </ol>
+            <p class="meta">From then on, open it from that icon. It works offline, and alerts can be turned on there.</p>
+            <button type="button" class="btn primary" id="androidinstall-close">Got it</button>
           </dialog>
 
           <details class="legend">

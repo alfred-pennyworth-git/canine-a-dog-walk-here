@@ -232,16 +232,15 @@ button.link { font: inherit; font-weight: 800; border: 0; background: none; colo
 #install > [data-icon] { margin-top: 0; }
 #install-text { flex: 1 1 14em; }
 #install-go { flex: none; min-height: 40px; padding: 8px 16px; }
-#install-go, #abinst-go { flex-direction: column; gap: 0; line-height: 1.15; }
+#install-go { flex-direction: column; gap: 0; line-height: 1.15; }
 .btn-sub { font-size: .8rem; font-weight: 700; opacity: .92; }
-#abinst-go { margin-left: 12px; }
-#iosinstall { border: 0; border-radius: 20px; padding: 20px 20px 16px; width: min(92vw, 420px); box-sizing: border-box; background: var(--card); color: var(--ink); box-shadow: 0 12px 40px rgba(0, 0, 0, .3); }
-#iosinstall::backdrop { background: rgba(0, 0, 0, .45); }
-#iosinstall h2 { margin: 0 0 12px; font-size: 1.15rem; font-weight: 900; }
-#iosinstall ol { margin: 0 0 12px; padding-left: 1.3em; }
-#iosinstall li { margin: 0 0 10px; line-height: 1.4; }
-#iosinstall .ibox { display: inline-flex; vertical-align: -0.3em; padding: 2px; border: 1.5px solid var(--line-strong); border-radius: 6px; }
-#iosinstall-close { width: 100%; justify-content: center; margin-top: 4px; }
+#iosinstall, #androidinstall { border: 0; border-radius: 20px; padding: 20px 20px 16px; width: min(92vw, 420px); box-sizing: border-box; background: var(--card); color: var(--ink); box-shadow: 0 12px 40px rgba(0, 0, 0, .3); }
+#iosinstall::backdrop, #androidinstall::backdrop { background: rgba(0, 0, 0, .45); }
+#iosinstall h2, #androidinstall h2 { margin: 0 0 12px; font-size: 1.15rem; font-weight: 900; }
+#iosinstall ol, #androidinstall ol { margin: 0 0 12px; padding-left: 1.3em; }
+#iosinstall li, #androidinstall li { margin: 0 0 10px; line-height: 1.4; }
+#iosinstall .ibox, #androidinstall .ibox { display: inline-flex; vertical-align: -0.3em; padding: 2px; border: 1.5px solid var(--line-strong); border-radius: 6px; }
+#iosinstall-close, #androidinstall-close { width: 100%; justify-content: center; margin-top: 4px; }
 .legend { margin: 0 0 6px; font-size: .92rem; }
 .legend summary { cursor: pointer; font-weight: 800; color: var(--muted); padding: 11px 0; min-height: 44px; }
 .legend ul { list-style: none; margin: 4px 0 8px; padding: 10px 12px; display: grid; gap: 6px; background: var(--card); border-radius: 14px; border: 1px solid var(--line); }
