@@ -22,27 +22,6 @@ jobs:
           node-version: 22
       - name: Build
         run: python3 bundle.py
-      - name: Check which Cloudflare account the key reaches
-        shell: bash
-        run: |
-          report=$(python3 - <<'EOF'
-          import json, os, subprocess
-          def api(p):
-              return json.loads(subprocess.run(['curl', '-s', '-H', 'Authorization: Bearer ' + os.environ['CLOUDFLARE_API_TOKEN'], 'https://api.cloudflare.com/client/v4' + p], capture_output=True, text=True).stdout)
-          out = []
-          for a in api('/accounts').get('result', []):
-              sub = api(f"/accounts/{a['id']}/workers/subdomain")
-              scripts = api(f"/accounts/{a['id']}/workers/scripts")
-              out.append(f"account {a['id'][:6]}...: workers.dev={(sub.get('result') or {}).get('subdomain')} errors={[e.get('code') for e in sub.get('errors', [])]} "
-                         f"scripts={[s.get('id') for s in scripts.get('result') or []]} script_errors={[e.get('code') for e in scripts.get('errors', [])]}")
-          zones = api('/zones').get('result', [])
-          out.append('zones=' + str([z.get('name') for z in zones]))
-          print(' | '.join(out) or 'no accounts visible')
-          EOF
-          )
-          echo "::warning title=Cloudflare key check::$report"
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       - name: Deploy
         shell: bash
         run: |
