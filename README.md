@@ -72,6 +72,9 @@ Checked with axe-core 4.14 (WCAG 2.1 AA): no violations in the list or place vie
 `VERSION` and `RELEASED` in app.js show on the About page. For each release, bump them and `CACHE` in
 sw.js (`dogwalk-<version>`) together; `bundle.py` refuses to build if they differ. 0.x = trial, 1.0 = public launch.
 
+- 0.11, 1 Jan 2027: town shortcuts above the search box (Grantville, Corinella & Coronet Bay, Phillip Island,
+  San Remo, Wonthaggi, Cape Paterson, Inverloch): tap to zoom in (button goes grey), tap again to zoom back out.
+  "Set as home map" makes the app open on that town (saved on the phone). Town areas: `TOWNS` in app.js.
 - 0.10.5, 1 Jan 2027: Wetlands Farm, Rhyll (was Wild Food Farm; dog friendly, local report). Sources can be a
   report with no link.
 - 0.10.4, 1 Jan 2027: backup map (phones without WebGL) in dark mode keeps land lighter than the sea.

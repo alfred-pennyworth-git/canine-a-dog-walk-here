@@ -8,7 +8,7 @@
 :root {
   color-scheme: light;
   --bg: #f7f1e6; --surface: #fffaf2; --card: #ffffff; --ink: #1e2b2f; --muted: #56666b;
-  --line: #e8dfcf; --line-strong: #c9bba3; --brand: #0e5c63; --brand-2: #127a7f; --accent: #f2b134;
+  --line: #e8dfcf; --line-strong: #c9bba3; --sel-grey: #6b7377; --sel-ink: #ffffff; --brand: #0e5c63; --brand-2: #127a7f; --accent: #f2b134;
   --focus: #c2410c; --casing: #ffffff; --shadow: 0 1px 2px rgba(60, 45, 20, .08), 0 4px 14px rgba(60, 45, 20, .08);
   --off: #009e73; --off-text: #006e50; --off-soft: #dcf2ea;
   --on: #0072b2; --on-text: #005a8c; --on-soft: #dcebf6;
@@ -20,7 +20,7 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
     --bg: #0d1a1d; --surface: #11232a; --card: #173038; --ink: #e9f1ef; --muted: #a9babc;
-    --line: #23414a; --line-strong: #3b5c66; --brand: #0a3c42; --brand-2: #0f5258; --accent: #f2b134;
+    --line: #23414a; --line-strong: #3b5c66; --sel-grey: #9aa3a6; --sel-ink: #0d1a1d; --brand: #0a3c42; --brand-2: #0f5258; --accent: #f2b134;
     --focus: #ffb35c; --casing: #0d1a1d; --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 14px rgba(0, 0, 0, .3);
     --off: #2fc496; --off-text: #5ddcb1; --off-soft: #123a30;
     --on: #4aa3e0; --on-text: #7cc0f0; --on-soft: #123049;
@@ -31,7 +31,7 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #0d1a1d; --surface: #11232a; --card: #173038; --ink: #e9f1ef; --muted: #a9babc;
-  --line: #23414a; --line-strong: #3b5c66; --brand: #0a3c42; --brand-2: #0f5258; --accent: #f2b134;
+  --line: #23414a; --line-strong: #3b5c66; --sel-grey: #9aa3a6; --sel-ink: #0d1a1d; --brand: #0a3c42; --brand-2: #0f5258; --accent: #f2b134;
   --focus: #ffb35c; --casing: #0d1a1d; --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 14px rgba(0, 0, 0, .3);
   --off: #2fc496; --off-text: #5ddcb1; --off-soft: #123a30;
   --on: #4aa3e0; --on-text: #7cc0f0; --on-soft: #123049;
@@ -152,6 +152,18 @@ main { flex: 1; position: relative; min-height: 0; }
   border: 1.5px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink);
 }
 #search:focus { border-color: var(--brand-2); }
+/* Town shortcuts: wrap to fill the width; grey while zoomed in on that town. */
+#towns { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+#towns button {
+  flex: 1 1 auto; font: inherit; font-size: .88rem; font-weight: 700; min-height: 40px; padding: 6px 10px;
+  border-radius: 12px; border: 1.5px solid var(--line-strong); background: var(--card); color: var(--ink); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px; line-height: 1.15;
+}
+#towns button .ic { width: 15px; height: 15px; flex: none; }
+#towns button[aria-pressed="true"] { background: var(--sel-grey); border-color: var(--sel-grey); color: var(--sel-ink); }
+#towns button.home { border-style: dashed; }
+#towns button.home[aria-pressed="true"] { border-style: solid; color: var(--sel-ink); }
+#towns button.home[aria-disabled="true"] { color: var(--muted); }
 #filters { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; margin: 0 -2px; scrollbar-width: none; }
 #filters::-webkit-scrollbar { display: none; }
 #filters button {

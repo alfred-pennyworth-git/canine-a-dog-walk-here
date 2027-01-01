@@ -50,6 +50,7 @@
     toilet: '<path d="M7 12h13a1 1 0 0 1 1 1 5 5 0 0 1-5 5h-.598a.5.5 0 0 0-.424.765l1.544 2.47a.5.5 0 0 1-.424.765H5.402a.5.5 0 0 1-.424-.765L7 18"/><path d="M8 18a5 5 0 0 1-5-5V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8"/>',
     fence: '<path d="M4 3 2 5v15c0 .6.4 1 1 1h2c.6 0 1-.4 1-1V5Z"/><path d="M6 8h4"/><path d="M6 18h4"/><path d="m12 3-2 2v15c0 .6.4 1 1 1h2c.6 0 1-.4 1-1V5Z"/><path d="M14 8h4"/><path d="M14 18h4"/><path d="m20 3-2 2v15c0 .6.4 1 1 1h2c.6 0 1-.4 1-1V5Z"/>',
     pinplus: '<path d="M19.914 11.105A7 7 0 0 0 20 10a8 8 0 0 0-16 0c0 4.993 5.539 10.193 7.399 11.799a1 1 0 0 0 1.202 0 32 32 0 0 0 .824-.738"/><circle cx="12" cy="10" r="3"/><path d="M16 18h6"/><path d="M19 15v6"/>',
+    home: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
     bell: '<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>'
   };
   const svg = name => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${P[name]}</svg>`;
@@ -231,6 +232,58 @@
   const pad = () => ({ paddingTopLeft: [24, 24], paddingBottomRight: [24, 24 + sheetH()] });
   const fly = (bounds, maxZoom = 15) => map.fitBounds(bounds, { ...pad(), maxZoom, animate: !reduceMotion.matches });
   map.fitBounds(edge.getBounds(), { ...pad(), animate: false });
+
+  // ---- town shortcuts: tap to zoom in (the button goes grey), tap again to zoom back out to all of Bass Coast.
+  // One town can be the home map: the app then opens zoomed in on it.
+  const TOWNS = [
+    ['grantville', 'Grantville', [[-38.43, 145.51], [-38.39, 145.555]]],
+    ['corinella', 'Corinella & Coronet Bay', [[-38.445, 145.405], [-38.405, 145.45]]],
+    ['phillip', 'Phillip Island', [[-38.57, 145.09], [-38.44, 145.37]]],
+    ['sanremo', 'San Remo', [[-38.535, 145.35], [-38.515, 145.385]]],
+    ['wonthaggi', 'Wonthaggi', [[-38.63, 145.57], [-38.59, 145.62]]],
+    ['capepaterson', 'Cape Paterson', [[-38.685, 145.58], [-38.66, 145.625]]],
+    ['inverloch', 'Inverloch', [[-38.66, 145.68], [-38.625, 145.765]]],
+  ];
+  const townName = k => (TOWNS.find(t => t[0] === k) || [])[1];
+  let town = null, home = townName(store.get('home')) ? store.get('home') : null;
+  function drawTowns() {
+    const sel = town ? townName(town) : null;
+    const homeBtn = town
+      ? (home === town
+        ? `<button type="button" class="home" data-home aria-pressed="true">${svg('home')} Home map</button>`
+        : `<button type="button" class="home" data-home aria-pressed="false">${svg('home')} Set as home map</button>`)
+      : `<button type="button" class="home" data-home aria-disabled="${home ? 'false' : 'true'}">${svg('home')} ${home ? 'Home: ' + esc(townName(home)) : 'Set as home map'}</button>`;
+    $('towns').innerHTML = TOWNS.map(([k, name]) =>
+      `<button type="button" data-town="${k}" aria-pressed="${k === town}">${k === home ? svg('home') + ' ' : ''}${esc(name)}` +
+      `${k === home ? '<span class="vh"> (home map)</span>' : ''}</button>`).join('') + homeBtn;
+    $('towns').setAttribute('aria-label', sel ? `Towns. Zoomed in on ${sel}.` : 'Zoom to a town');
+  }
+  function pickTown(k, animate = true) {
+    town = k;
+    const b = k ? TOWNS.find(t => t[0] === k)[2] : edge.getBounds();
+    map.fitBounds(b, { ...pad(), maxZoom: 15, animate: animate && !reduceMotion.matches });
+    drawTowns();
+  }
+  $('towns').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.town) {
+      const k = b.dataset.town, again = k === town;
+      pickTown(again ? null : k);
+      say(again ? 'Showing all of Bass Coast.' : `Zoomed in on ${townName(k)}. Tap it again to zoom back out.`);
+      $('towns').querySelector(`[data-town="${k}"]`)?.focus();
+      return;
+    }
+    if (!town) {
+      if (home) { pickTown(home); say(`Zoomed in on ${townName(home)}, your home map.`); }
+      else say('Pick a town first, then tap Set as home map to open the app there.');
+    } else if (home === town) {
+      home = null; store.set('home', ''); drawTowns(); say('Home map removed. The app will open on all of Bass Coast.');
+    } else {
+      home = town; store.set('home', town); drawTowns(); say(`The app will now open on ${townName(town)}.`);
+    }
+    $('towns').querySelector('[data-home]')?.focus();
+  });
+  if (home) pickTown(home, false); else drawTowns();
 
   // ---- places
   const places = data.places.map(p => ({ ...p, r: data.rules[p.rule] }));
@@ -789,7 +842,7 @@
       '<a href="https://www.visitbasscoast.com.au/plan-your-trip/accessible-bass-coast" target="_blank" rel="noopener">Accessible Bass Coast</a>. Phone to check before you go: equipment is shared.</p>';
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
-  const VERSION = '0.10.5', RELEASED = '2027-01-01';
+  const VERSION = '0.11', RELEASED = '2027-01-01';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
     `&body=${encodeURIComponent(`What's wrong (what does the sign say?):\n\n\nPlace: ${p ? p.name + ' (' + p.id + ')' : ''}\nLink: ${location.href}`)}`;
