@@ -116,8 +116,9 @@
   const MAPCACHE = 'dogwalk-map';
   const LIGHTMAP = { background: '#ece5d6', earth: '#efe8da', water: '#9fd0d8', beach: '#f3e7c6', sand: '#ece2c8',
     park_a: '#d7e6d2', park_b: '#b3d8b0', wood_a: '#d3e3cc', wood_b: '#a9d0a0', scrub_a: '#d6e3d0', scrub_b: '#b2d4ad', pedestrian: '#e9e2d2' };
-  const DARKMAP = { background: '#14252a', earth: '#15262b', water: '#0b2d36', beach: '#2a2a23', sand: '#25251f',
-    park_a: '#16302a', park_b: '#1a382f', wood_a: '#172e28', wood_b: '#1a352d', scrub_a: '#172e29', scrub_b: '#1a342d', pedestrian: '#1a2b30' };
+  // Dark: land a lighter grey-green, sea a deep blue, so the coast stands out.
+  const DARKMAP = { background: '#3a4540', earth: '#3a4540', water: '#0a1f30', beach: '#575240', sand: '#504b3b',
+    park_a: '#3d5045', park_b: '#44594b', wood_a: '#3c5044', wood_b: '#42574a', scrub_a: '#3d4f44', scrub_b: '#425449', pedestrian: '#434d48' };
   // Reads pieces of the map file. Some hosts (Cloudflare static assets) ignore "send only these bytes" and send
   // the whole file: then keep it, save it for offline use, and cut the pieces from it here.
   const mapSource = {
@@ -701,6 +702,13 @@
     ? `<ul class="segs">${snakes.map(s => `<li class="st-no"><span class="dot"></span><span>${esc(nearestName(s.lat, s.lng))}, ${ago(s.t)} ` +
       `<button type="button" class="link" data-show="${s.lat},${s.lng}">Show</button> <button type="button" class="link" data-gone="${esc(s.id)}">It's gone</button></span></li>`).join('')}</ul>`
     : '<p class="meta">No snakes reported in the last 24 hours.</p>';
+  // Same box as the server (worker.js BOX). Distance in km from the box, 0 inside.
+  function snakeBoxKm(lat, lng) {
+    const B = { s: -38.95, n: -38.2, w: 145.0, e: 146.0 };
+    const dy = lat < B.s ? B.s - lat : lat > B.n ? lat - B.n : 0;
+    const dx = lng < B.w ? B.w - lng : lng > B.e ? lng - B.e : 0;
+    return Math.hypot(dy * 111, dx * 111 * Math.cos(lat * Math.PI / 180));
+  }
   async function sendSnake(lat, lng) {
     try {
       const r = await fetch('api/snakes', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lat, lng }) });
@@ -781,7 +789,7 @@
       '<a href="https://www.visitbasscoast.com.au/plan-your-trip/accessible-bass-coast" target="_blank" rel="noopener">Accessible Bass Coast</a>. Phone to check before you go: equipment is shared.</p>';
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
-  const VERSION = '0.10.1', RELEASED = '2027-01-01';
+  const VERSION = '0.10.2', RELEASED = '2027-01-01';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
     `&body=${encodeURIComponent(`What's wrong (what does the sign say?):\n\n\nPlace: ${p ? p.name + ' (' + p.id + ')' : ''}\nLink: ${location.href}`)}`;
@@ -996,7 +1004,17 @@
     if (name === 'snake') {
       $('snakehere')?.addEventListener('click', () => {
         if ($('snakemsg')) $('snakemsg').textContent = 'Finding where you are…';
-        navigator.geolocation.getCurrentPosition(pos => sendSnake(pos.coords.latitude, pos.coords.longitude),
+        navigator.geolocation.getCurrentPosition(pos => {
+          const { latitude: lat, longitude: lng, accuracy } = pos.coords;
+          const out = snakeBoxKm(lat, lng);
+          if (out > 0) { // the server refuses these; say where the phone thinks you are
+            $('snakemsg').textContent = `Your phone puts you about ${Math.round(out)} km outside Bass Coast` +
+              (accuracy ? ` (accurate to about ${accuracy >= 1000 ? Math.round(accuracy / 1000) + ' km' : Math.round(accuracy) + ' m'})` : '') +
+              '. If that is wrong, pick the spot on the map instead.';
+            return;
+          }
+          sendSnake(lat, lng);
+        },
           () => { if ($('snakemsg')) $('snakemsg').textContent = 'Your location is not available. Pick the spot on the map instead.'; },
           { enableHighAccuracy: true, timeout: 15000 });
       });

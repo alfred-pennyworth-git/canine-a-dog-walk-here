@@ -72,6 +72,8 @@ Checked with axe-core 4.14 (WCAG 2.1 AA): no violations in the list or place vie
 `VERSION` and `RELEASED` in app.js show on the About page. For each release, bump them and `CACHE` in
 sw.js (`dogwalk-<version>`) together; `bundle.py` refuses to build if they differ. 0.x = trial, 1.0 = public launch.
 
+- 0.10.2, 1 Jan 2027: dark map with lighter land and a deeper blue sea (more contrast); "Report at my location"
+  says how far outside Bass Coast the phone puts you, and how accurate that is, instead of just refusing.
 - 0.10.1, 1 Jan 2027: first version on Cloudflare. The map works with hosts that ignore byte ranges (Cloudflare
   static assets send the whole file: the page keeps it, saves it for offline use and cuts the pieces itself).
 - 0.10, 31 Dec 2026: offline Bass Coast map (Protomaps file on this site, replaces OpenFreeMap); alerts for saved
