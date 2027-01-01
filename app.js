@@ -291,7 +291,7 @@
   }
   // Phillip Island coast where dogs are never allowed: Nature Parks land and no-dog beaches (from build.py).
   const NODOG_NOTE = 'Red stripes: coast where dogs are not allowed at any time (Nature Parks land and Cowes Main Beach). ' +
-    'Seasonal and time-of-day bans are not included. The signs always win.';
+    'Other places are hidden while this is on. Seasonal and time-of-day bans are not included. The signs always win.';
   let nodogOn = false, nodogLayer = null;
   function showNoDog(on) {
     nodogOn = on;
@@ -308,6 +308,7 @@
         '<defs><pattern id="nodoghatch" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(-45)">' +
         '<rect width="8" height="8" fill="#ffffff"/><rect width="5" height="8" fill="#d11f1f"/></pattern></defs>');
     } else nodogLayer?.remove();
+    render(); // hides the other places while the no-dog coast is on, and brings them back after
   }
   function pickTown(k, animate = true) {
     town = k;
@@ -519,7 +520,7 @@
     }
     const set = new Set(shown);
     for (const p of places) {
-      if (set.has(p) || p === current) {
+      if (!nodogOn && (set.has(p) || p === current)) { // the no-dog coastline shows on its own
         paint(p);
         p.casing?.addTo(map);
         p.layer.addTo(map);
@@ -573,7 +574,7 @@
   function chips() {
     const show = map.getZoom() >= 12.5, set = new Set(shown);
     for (const p of places) if (p.chip) {
-      if (show && (set.has(p) || p === current)) p.chip.addTo(map); else p.chip.remove();
+      if (show && !nodogOn && (set.has(p) || p === current)) p.chip.addTo(map); else p.chip.remove();
     }
   }
   map.on('zoomend', () => { chips(); tick(); });
@@ -950,7 +951,7 @@
       '<a href="https://www.visitbasscoast.com.au/plan-your-trip/accessible-bass-coast" target="_blank" rel="noopener">Accessible Bass Coast</a>. Phone to check before you go: equipment is shared.</p>';
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
-  const VERSION = '0.14.4', RELEASED = '2027-01-01';
+  const VERSION = '0.14.5', RELEASED = '2027-01-01';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
     `&body=${encodeURIComponent(`What's wrong (what does the sign say?):\n\n\nPlace: ${p ? p.name + ' (' + p.id + ')' : ''}\nLink: ${location.href}`)}`;
