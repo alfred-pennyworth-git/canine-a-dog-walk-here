@@ -72,6 +72,8 @@ Checked with axe-core 4.14 (WCAG 2.1 AA): no violations in the list or place vie
 `VERSION` and `RELEASED` in app.js show on the About page. For each release, bump them and `CACHE` in
 sw.js (`dogwalk-<version>`) together; `bundle.py` refuses to build if they differ. 0.x = trial, 1.0 = public launch.
 
+- 0.16.4, 1 Jan 2027: filter buttons wrap onto more lines on wide screens (all 13 show; a mouse couldn't scroll
+  the row); on phones the row's right edge fades while more filters are off screen.
 - 0.16.3, 1 Jan 2027: a phone can remove its own snake report at once ("Remove my report": the server keeps only a
   hash of a key the phone holds for a day); "It's gone" on others' reports now says on screen that one more person is
   needed, or 24 hours. worker.js and trial_server.py add a `del` column to `snakes`.

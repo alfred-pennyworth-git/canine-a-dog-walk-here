@@ -201,6 +201,10 @@ main { flex: 1; position: relative; min-height: 0; }
 .facs li.none .fi .x .halo { stroke: var(--bg); stroke-width: 5.5; }
 #filters { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; margin: 0 -2px; scrollbar-width: none; }
 #filters::-webkit-scrollbar { display: none; }
+/* More filters off to the right (phones swipe): fade the edge so it's clear the row goes on. */
+#filters.more { -webkit-mask-image: linear-gradient(to right, #000 80%, transparent); mask-image: linear-gradient(to right, #000 80%, transparent); }
+/* Wide screens (mouse): show every filter, wrapping onto more lines. */
+@media (min-width: 900px) { #filters { flex-wrap: wrap; overflow: visible; } #filters.more { -webkit-mask-image: none; mask-image: none; } }
 #filters button {
   flex: none; font: inherit; font-size: .92rem; font-weight: 700; min-height: 44px; padding: 6px 14px;
   border-radius: 99px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer;

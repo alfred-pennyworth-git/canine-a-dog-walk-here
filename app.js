@@ -470,6 +470,10 @@
     $('filters').append(b);
   }
   $('search').oninput = () => render();
+  // fade the filter row's right edge while more filters are off screen (phones swipe the row)
+  function filtersMore() { const f = $('filters'); f.classList.toggle('more', f.scrollLeft + f.clientWidth < f.scrollWidth - 4); }
+  $('filters').addEventListener('scroll', filtersMore, { passive: true });
+  addEventListener('resize', filtersMore); requestAnimationFrame(filtersMore);
 
   // ---- distance from the person, once they ask
   let here = null, me = null;
@@ -532,6 +536,7 @@
       const label = FILTERS.find(x => x[0] === b.dataset.f)[1];
       b.querySelector('.l').textContent = planned ? label.replace(/ now$/, ' then') : label;
     }
+    filtersMore(); // counts and labels change the row's width
     const set = new Set(shown);
     for (const p of places) {
       if (!nodogOn && (set.has(p) || p === current)) { // the no-dog coastline shows on its own
@@ -1008,7 +1013,7 @@
       '<a href="https://www.visitbasscoast.com.au/plan-your-trip/accessible-bass-coast" target="_blank" rel="noopener">Accessible Bass Coast</a>. Phone to check before you go: equipment is shared.</p>';
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
-  const VERSION = '0.16.3', RELEASED = '2027-01-01';
+  const VERSION = '0.16.4', RELEASED = '2027-01-01';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
     `&body=${encodeURIComponent(`What's wrong (what does the sign say?):\n\n\nPlace: ${p ? p.name + ' (' + p.id + ')' : ''}\nLink: ${location.href}`)}`;
