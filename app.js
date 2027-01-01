@@ -11,6 +11,22 @@
   const darkPref = matchMedia('(prefers-color-scheme: dark)');
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const android = /Android/.test(navigator.userAgent);
+  // Install button: browsers that allow it (Chrome, Edge, Samsung Internet) fire this early, so catch it first.
+  let installEvt = null, installReady = false;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; showInstall(); });
+  addEventListener('appinstalled', () => { installEvt = null; const n = $('install'); if (n) n.hidden = true; });
+  function showInstall() {
+    const box = $('install');
+    if (!installReady || !box) return;
+    const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    if (installed || store.get('installHidden') === '1') { box.hidden = true; return; }
+    $('install-go').hidden = !installEvt;
+    if (installEvt) $('install-text').textContent = 'Keep this as an app, with its own icon. It works offline.';
+    else if (ios) $('install-text').textContent = 'Keep this as an app: tap Share (the square with an arrow), then "Add to Home Screen".';
+    else if (android) $('install-text').textContent = 'Keep this as an app: in Chrome tap ⋮, then "Add to Home screen".';
+    else { box.hidden = true; return; }
+    box.hidden = false;
+  }
 
   // ---- icons (Lucide, ISC licence)
   const P = {
@@ -1013,7 +1029,7 @@
       '<a href="https://www.visitbasscoast.com.au/plan-your-trip/accessible-bass-coast" target="_blank" rel="noopener">Accessible Bass Coast</a>. Phone to check before you go: equipment is shared.</p>';
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
-  const VERSION = '0.16.7', RELEASED = '2027-01-01';
+  const VERSION = '0.16.8', RELEASED = '2027-01-02';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
     `&body=${encodeURIComponent(`What's wrong (what does the sign say?):\n\n\nPlace: ${p ? p.name + ' (' + p.id + ')' : ''}\nLink: ${location.href}`)}`;
@@ -1374,14 +1390,18 @@
   if (fromCache) { $('offline').hidden = false; $('offline-date').textContent = data.checked; }
 
   // ---- add to home screen hint
-  const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  if (!installed && store.get('installHidden') !== '1' && (ios || android)) {
-    $('install-text').textContent = ios
-      ? 'Keep this as an app: tap Share (the square with an arrow), then "Add to Home Screen".'
-      : 'Keep this as an app: in Chrome tap ⋮, then "Add to Home screen".';
-    $('install-hide').onclick = () => { $('install').hidden = true; store.set('installHidden', '1'); };
-    $('install').hidden = false;
-  }
+  $('install-hide').onclick = () => { $('install').hidden = true; store.set('installHidden', '1'); };
+  $('install-go').onclick = async () => {
+    const e = installEvt;
+    if (!e) return;
+    installEvt = null;
+    e.prompt();
+    const r = await e.userChoice.catch(() => ({}));
+    if (r.outcome === 'accepted') $('install').hidden = true;
+    else showInstall();
+  };
+  installReady = true;
+  showInstall();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn(e));
 
   render();
