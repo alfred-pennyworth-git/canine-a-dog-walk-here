@@ -15,7 +15,7 @@ it, so the map works offline and no map company sees where people look. Without 
 OpenStreetMap tiles (online only). Icons are Lucide (ISC), pasted
 into app.js. Phone: map full screen, list in a drag-up sheet; tapping a place opens its page with a "today" timeline.
 Options: text size (Aa) and colours (light by default, then dark, then same as the phone), both remembered. Reduced motion follows the phone setting.
-The icon is Stevie (the family's dog), from her painted portrait: glare removed and made lifelike with
+The icon is a dog, from her painted portrait: glare removed and made lifelike with
 FLUX.2 klein, her real coat colour taken from a beach photo. `art/stevie-plain.png` is the edit,
 `python3 make_icons.py` adds the question mark and writes every icon size.
 Map code, its licences and the font are in `vendor/` (same files as the pinned CDN versions; integrity hashes in
