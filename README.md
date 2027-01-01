@@ -104,10 +104,15 @@ sw.js (`dogwalk-<version>`) together; `bundle.py` refuses to build if they diffe
 
 ## Code on GitHub
 
-Private repository for now. Commits are made as "Canine a Dog Walk Here" <canineadogwalkhere@proton.me>, not a
-personal name. Before making the repository public, pick a licence. The map, places and facilities data are from
-OpenStreetMap (ODbL: keep the credit, share alike). Notes about one machine's setup go in `LOCAL.md`, which is not
-in git.
+Repository `alfred-pennyworth-git/canine-a-dog-walk-here`: private until James makes it public. Commits are made as
+"Canine a Dog Walk Here" <canineadogwalkhere@proton.me>, not a personal name. Notes about one machine's setup go in
+`LOCAL.md`, which is not in git.
+
+## Licence
+
+Code: GNU AGPL 3.0 or later (`LICENSE`). The dog icon and portrait are all rights reserved; the places and map data
+are ODbL (from OpenStreetMap); the tide data is the Bureau of Meteorology's; `vendor/` keeps its own licences. Details
+in `LICENSE-OTHER.md`.
 
 ## Cloudflare
 
