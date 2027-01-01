@@ -290,18 +290,24 @@
     $('towns').setAttribute('aria-label', sel ? `Towns. Zoomed in on ${sel}.` : 'Zoom to a town');
   }
   // Phillip Island coast where dogs are never allowed: Nature Parks land and no-dog beaches (from build.py).
-  const NODOG_NOTE = 'Orange dashes: coast where dogs are not allowed at any time (Nature Parks land and Cowes Main Beach). ' +
+  const NODOG_NOTE = 'Red stripes: coast where dogs are not allowed at any time (Nature Parks land and Cowes Main Beach). ' +
     'Seasonal and time-of-day bans are not included. The signs always win.';
   let nodogOn = false, nodogLayer = null;
   function showNoDog(on) {
     nodogOn = on;
     if (on && !nodogLayer) {
-      const c = getComputedStyle(document.documentElement);
       nodogLayer = L.layerGroup((data.nodogcoast || []).flatMap(l => [
-        L.polyline(l, { color: '#ffffff', weight: 10, opacity: .85, interactive: false, lineCap: 'round' }),
-        L.polyline(l, { color: c.getPropertyValue('--no').trim() || '#d55e00', weight: 6, dashArray: '10 7', interactive: false, lineCap: 'butt' })]));
+        L.polyline(l, { color: '#6d0f0f', weight: 12, opacity: .9, interactive: false, lineCap: 'round', className: 'nodog-edge' }),
+        L.polyline(l, { color: 'url(#nodoghatch)', weight: 9, opacity: 1, interactive: false, lineCap: 'round', className: 'nodog-line' })]));
     }
-    if (on) nodogLayer.addTo(map); else nodogLayer?.remove();
+    if (on) {
+      nodogLayer.addTo(map);
+      // red and white stripes running from top left to bottom right, drawn inside each line
+      const svgEl = map.getPanes().overlayPane.querySelector('svg');
+      if (svgEl && !svgEl.querySelector('#nodoghatch')) svgEl.insertAdjacentHTML('afterbegin',
+        '<defs><pattern id="nodoghatch" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(-45)">' +
+        '<rect width="8" height="8" fill="#ffffff"/><rect width="5" height="8" fill="#d11f1f"/></pattern></defs>');
+    } else nodogLayer?.remove();
   }
   function pickTown(k, animate = true) {
     town = k;
@@ -313,8 +319,10 @@
   $('towns').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.hasAttribute('data-nodog')) {
-      showNoDog(!nodogOn); drawTowns();
-      say(nodogOn ? 'Showing the coast where dogs are not allowed at any time, as orange dashes. ' + NODOG_NOTE.split('. ').slice(1).join('. ')
+      // showing the no-dog coast clears any part of the island and shows the whole island
+      showNoDog(!nodogOn);
+      if (nodogOn && town !== 'phillip') pickTown('phillip'); else drawTowns();
+      say(nodogOn ? 'Showing the coast where dogs are not allowed at any time, as red stripes, on the whole island. ' + NODOG_NOTE.split('. ').slice(1).join('. ')
         : 'No-dog coastline hidden.');
       $('towns').querySelector('[data-nodog]')?.focus();
       return;
@@ -325,6 +333,7 @@
       // the island (while any part is picked) or a town goes back to all of Bass Coast.
       const again = k === town || (k === 'phillip' && isPart(town));
       const to = again ? (isPart(k) ? 'phillip' : null) : k;
+      if (nodogOn && isPart(to)) showNoDog(false); // picking a part of the island turns the no-dog coast off
       pickTown(to);
       say(to ? `Zoomed in on ${townName(to)}.${to === 'phillip' && !again ? ' Parts of the island are now listed under it.' : ''} Tap it again to zoom back out.`
         : 'Showing all of Bass Coast.');
@@ -941,7 +950,7 @@
       '<a href="https://www.visitbasscoast.com.au/plan-your-trip/accessible-bass-coast" target="_blank" rel="noopener">Accessible Bass Coast</a>. Phone to check before you go: equipment is shared.</p>';
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
-  const VERSION = '0.14.3', RELEASED = '2027-01-01';
+  const VERSION = '0.14.4', RELEASED = '2027-01-01';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
     `&body=${encodeURIComponent(`What's wrong (what does the sign say?):\n\n\nPlace: ${p ? p.name + ' (' + p.id + ')' : ''}\nLink: ${location.href}`)}`;

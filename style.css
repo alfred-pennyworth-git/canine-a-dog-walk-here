@@ -173,9 +173,12 @@ main { flex: 1; position: relative; min-height: 0; }
   border-color: var(--part-line); color: var(--town-ink); }
 #towns .parts button[aria-pressed="true"] { background: var(--sel-grey); border-color: var(--sel-grey); color: var(--sel-ink); }
 #towns button.solo { flex: 0 1 auto; margin: 0 auto; padding-inline: 18px; }
-/* No-dog coastline toggle: orange (the map's no-dogs colour), filled while shown */
-#towns .parts button.nodog { flex-basis: 100%; background: transparent; border: 1.5px dashed var(--no-text); color: var(--no-text); }
-#towns .parts button.nodog[aria-pressed="true"] { background: var(--no-text); border-style: solid; color: var(--bg); }
+/* No-dog coastline toggle: red, striped like the lines on the map while shown */
+#towns .parts button.nodog { flex-basis: 100%; background: transparent; border: 1.5px dashed var(--warn-red); color: var(--warn-red); }
+#towns .parts button.nodog[aria-pressed="true"] { border-style: solid; border-color: var(--warn-red); color: #fff;
+  background: repeating-linear-gradient(45deg, var(--warn-red) 0 7px, #8e1c16 7px 11px); }
+:root[data-theme="dark"] #towns .parts button.nodog[aria-pressed="true"] { color: #fff; background: repeating-linear-gradient(45deg, #b3261e 0 7px, #7a1410 7px 11px); border-color: #b3261e; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #towns .parts button.nodog[aria-pressed="true"] { color: #fff; background: repeating-linear-gradient(45deg, #b3261e 0 7px, #7a1410 7px 11px); border-color: #b3261e; } }
 #towns .nodognote { flex: 1 1 100%; margin: 0; font-size: .74rem; color: var(--muted); text-align: center; }
 #copymsg:empty, .copymsg:empty { display: none; }
 /* Access page: places that show on the map */
