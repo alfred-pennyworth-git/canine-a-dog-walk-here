@@ -286,8 +286,9 @@ footer p { margin: 0 0 8px; }
 .planbar.pick button.link { color: #fff !important; }
 
 /* ---- map overlays */
-:root[data-theme="dark"] .raster .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .raster .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9); } }
+/* Backup map (no WebGL) in dark mode: darkened, not inverted, so land stays lighter than the sea. */
+:root[data-theme="dark"] .raster .leaflet-tile-pane { filter: brightness(.5) contrast(1.6) saturate(1.1); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .raster .leaflet-tile-pane { filter: brightness(.5) contrast(1.6) saturate(1.1); } }
 .leaflet-container { font: inherit; background: var(--bg); }
 .leaflet-control-attribution { font-size: 10px !important; }
 .leaflet-bar a { width: 36px !important; height: 36px !important; line-height: 36px !important; }
