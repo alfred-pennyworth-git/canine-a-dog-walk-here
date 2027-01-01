@@ -590,12 +590,14 @@
     }
     return html;
   }
-  function dirUrl(p) {
-    const { lat, lng } = p.centre, ll = `${lat.toFixed(5)},${lng.toFixed(5)}`;
+  function dirTo(lat, lng, name) {
+    const ll = `${lat.toFixed(5)},${lng.toFixed(5)}`;
     if (ios) return `https://maps.apple.com/?daddr=${ll}`;
-    if (android) return `geo:0,0?q=${ll}(${encodeURIComponent(p.name).replace(/[()]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase())})`;
+    if (android) return `geo:0,0?q=${ll}(${encodeURIComponent(name).replace(/[()]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase())})`;
     return `https://www.openstreetmap.org/directions?to=${lat.toFixed(5)}%2C${lng.toFixed(5)}`;
   }
+  const dirUrl = p => dirTo(p.centre.lat, p.centre.lng, p.name);
+  const copyBtn = (lat, lng) => `<button type="button" class="btn" data-copy="${lat.toFixed(5)}, ${lng.toFixed(5)}">${svg('copy')} Copy coordinates</button>`;
   function detailHTML(p, t) {
     const links = p.src.map(s => data.sources[s][1] ? `<li><a href="${data.sources[s][1]}" target="_blank" rel="noopener">${esc(data.sources[s][0])}</a></li>` : `<li>${esc(data.sources[s][0])}</li>`).join('');
     return `<button type="button" class="back" id="back">${svg('back')} All places</button>` +
@@ -610,8 +612,7 @@
       (p.approx ? '<p class="meta">Position or ends are approximate.</p>' : '') + '</section>' +
       `<div class="dactions"><a class="btn primary" href="${dirUrl(p)}"${android ? '' : ' target="_blank" rel="noopener"'}>${svg('nav')} Directions</a>` +
       (navigator.share ? `<button type="button" class="btn" id="share">${svg('share')} Share</button>` : '') +
-      `<button type="button" class="btn" id="copyll">${svg('copy')} Copy coordinates</button></div>` +
-      '<p id="copymsg" class="meta" role="status"></p>' +
+      copyBtn(p.centre.lat, p.centre.lng) + '</div><p class="meta copymsg" role="status"></p>' +
       facHTML(p) + accessHTML(p) +
       (CONTACT ? `<p><a class="btn" href="${reportUrl(p)}">${svg('flag')} Report a problem with this place</a></p>` : '') +
       `<details class="sources"><summary>Where this comes from</summary><ul>${links}</ul></details>`;
@@ -699,20 +700,22 @@
     const by = {}, along = p.kind === 'walk' && p.geom === 'line';
     for (const [f, d] of nearOf(p)) (by[f[0]] ||= []).push([f, d]);
     const row = (icon, title, text) => `<li><span class="fi">${svg(icon)}</span><span><strong>${title}</strong> ${text}</span></li>`;
+    const none = (icon, title) => `<li class="none"><span class="fi">${svg(icon)}<svg class="x" viewBox="0 0 24 24" aria-hidden="true" focusable="false">` +
+      `<path class="halo" d="M5 5l14 14M19 5L5 19"/><path d="M5 5l14 14M19 5L5 19"/></svg></span><span><strong>${title}</strong><span class="vh">: none on the map nearby</span></span></li>`;
     const rows = [];
     if (p.kind === 'offpark') rows.push(row('fence', p.fenced ? 'Fenced' : 'Not known to be fenced', p.fenced ? '' : '<span class="meta">keep your dog in sight</span>'));
     for (const k of ['toilet', 'park', 'water', 'bin', 'bags', 'shelter']) {
       const l = by[k];
-      if (!l) { rows.push(row(FAC[k][0], FAC[k][1], '<span class="meta">none on the map nearby</span>')); continue; }
+      if (!l) { rows.push(none(FAC[k][0], FAC[k][1])); continue; }
       const extra = k !== 'toilet' ? '' : l.some(([f]) => f[3].includes('c')) ? ', Changing Places' : l.some(([f]) => f[3].includes('a')) ? ', accessible' : '';
       rows.push(row(FAC[k][0], FAC[k][1], along ? `${l.length} along the route${extra}` : `${far(l[0][1])}${l.length > 1 ? ` (${l.length} nearby)` : ''}${extra}`));
     }
     if (p.kind === 'beach') {
       const a = p.acc || [], steps = a.filter(x => x[2].includes('s')).length;
-      rows.push(row('walk', 'Beach access tracks', a.length ? `${a.length} on the map${steps ? `, ${steps} with steps` : ''}` : '<span class="meta">none on the map</span>'));
+      rows.push(a.length ? row('walk', 'Beach access tracks', `${a.length} on the map${steps ? `, ${steps} with steps` : ''}`) : none('walk', 'Beach access tracks'));
     }
     return `<section class="card-sec" aria-labelledby="fac-h"><h3 id="fac-h">What's there</h3><ul class="facs">${rows.join('')}</ul>` +
-      `<p class="meta">From OpenStreetMap, which can be incomplete: not on the map doesn't mean there's none. Shown on the map while this page is open.</p></section>`;
+      `<p class="meta">A red cross means none is on the map nearby. From OpenStreetMap, which can be incomplete: not on the map doesn't mean there's none. Shown on the map while this page is open.</p></section>`;
   }
   function accessHTML(p) {
     if (p.kind === 'reserve' || p.kind === 'venue') return '';
@@ -856,31 +859,65 @@
   function vetsPage() {
     const list = data.vets.map(v => ({ ...v, name: VETFIX[v.name] || v.name, d: here ? here.distanceTo([v.lat, v.lng]) : null }))
       .sort((a, b) => (a.d ?? 0) - (b.d ?? 0) || a.name.localeCompare(b.name));
-    const dir = v => ios ? `https://maps.apple.com/?daddr=${v.lat},${v.lng}` : android ? `geo:0,0?q=${v.lat},${v.lng}` : `https://www.openstreetmap.org/directions?to=${v.lat}%2C${v.lng}`;
     return pageHead('steth', 'Vets') +
       SEC('v1', 'Emergency, any hour', '<p><strong>Veterinary Referral Hospital, Dandenong</strong> (open 24 hours, every day): 36 Lonsdale St, Dandenong. About 90 minutes from most of Bass Coast.</p>' +
         `<div class="dactions">${tel('1300 385 874')}</div><p class="meta">Local clinics may have an after-hours number on their answering message.</p>`) +
       SEC('v2', here ? 'Vets in Bass Coast, nearest first' : 'Vets in Bass Coast', `<ul class="vets">${list.map(v => `<li><strong>${esc(v.name)}</strong>` +
         `${v.addr ? `<span class="meta">${esc(v.addr)}</span>` : ''}${v.d != null ? `<span class="meta">${km(v.d)} away</span>` : ''}${v.hours ? `<span class="meta">${esc(v.hours)}</span>` : ''}` +
-        `<div class="dactions">${v.phone ? tel(v.phone) : '<span class="meta">Phone not listed</span>'}<a class="btn" href="${dir(v)}"${android ? '' : ' target="_blank" rel="noopener"'}>${svg('nav')} Directions</a></div></li>`).join('')}</ul>`) +
+        `<div class="dactions">${v.phone ? tel(v.phone) : '<span class="meta">Phone not listed</span>'}<a class="btn" href="${dirTo(v.lat, v.lng, v.name)}"${android ? '' : ' target="_blank" rel="noopener"'}>${svg('nav')} Directions</a>` +
+        `${copyBtn(v.lat, v.lng)}</div><p class="meta copymsg" role="status"></p></li>`).join('')}</ul>`) +
       '<p class="meta">Clinic details from OpenStreetMap and clinic listings; phone first to check hours. Emergency hospital from emergencyvet.com.au.</p>';
+  }
+  // Places named on the Access page: tapping one shows it on the map behind the page (approximate: not in OpenStreetMap).
+  const ACCESS_SPOTS = {
+    pivic: ['Phillip Island Visitor Information Centre', -38.51511, 145.34793],
+    bern: ['Berninneit', -38.45160, 145.24060, 1],
+    invic: ['Inverloch Visitor Information Centre', -38.63373, 145.72866],
+    grant: ['Grantville Transaction Centre', -38.40885, 145.52995, 1],
+    wcivic: ['Wonthaggi Civic Centre', -38.60804, 145.59066],
+    transit: ['Cowes Transit Centre', -38.45197, 145.24010],
+    hub: ['Phillip Island Health Hub', -38.45184, 145.24104],
+    smiths: ['Smiths Beach', -38.50600, 145.25300, 1],
+    apex: ['Apex Park', -38.60418, 145.59093],
+    guide: ['Guide Park', -38.60612, 145.58248],
+    penguin: ['Penguin Parade Visitor Centre', -38.50762, 145.14797],
+    cowesfs: ['Cowes foreshore', -38.44950, 145.23900, 1],
+    anderson: ['Anderson Boat Ramp', -38.44988, 145.22034, 1],
+  };
+  const spot = (k, label) => { const [name] = ACCESS_SPOTS[k];
+    return `<button type="button" class="loc" data-loc="${k}" aria-label="${esc(name)}: show on the map">${svg('pinplus')}${esc(label || name)}</button>`; };
+  let accPin = null;
+  function clearAccessPin() { accPin?.remove(); accPin = null; }
+  function showAccessSpot(b) {
+    const [name, lat, lng, approx] = ACCESS_SPOTS[b.dataset.loc];
+    clearAccessPin();
+    accPin = L.marker([lat, lng], { title: name, keyboard: false, zIndexOffset: 2000,
+      icon: L.divIcon({ className: 'accpin', iconSize: [34, 34], iconAnchor: [17, 17], html: svg('access') }) })
+      .bindTooltip(name + (approx ? ' (approximate)' : ''), { permanent: true, direction: 'top', offset: [0, -16], className: 'acctip' }).addTo(map);
+    if (!wide.matches && snap === 2) snapTo(1, false); // leave room to see the map behind the page
+    fly(L.latLng(lat, lng).toBounds(500), 16);
+    const m = $('accmsg');
+    m.innerHTML = `${svg('pinplus')}<span>Showing <strong>${esc(name)}</strong> on the map${approx ? ' (approximate spot)' : ''}.` +
+      (wide.matches ? '' : ` <button type="button" class="link" data-front>Bring the map to the front</button>`) + '</span>';
+    m.hidden = false;
   }
   function accessPage() {
     return pageHead('access', 'Access') +
-      SEC('a1', 'Free beach equipment to borrow', '<ul><li><strong>Mobi-Chair</strong> floating beach wheelchair and 5 m of beach matting: Phillip Island Visitor Information Centre (Newhaven) or Berninneit (Cowes).</li>' +
-        '<li><strong>Hippocampe</strong> all-terrain wheelchair: Inverloch Visitor Information Centre.</li>' +
-        '<li><strong>Beach Walker</strong> rollators: Grantville Transaction Centre or Wonthaggi Civic Centre.</li></ul>' +
+      '<p class="meta">Tap a place to see it on the map behind this page.</p><p id="accmsg" class="notice accmsg" role="status" hidden></p>' +
+      SEC('a1', 'Free beach equipment to borrow', `<ul><li><strong>Mobi-Chair</strong> floating beach wheelchair and 5 m of beach matting: ${spot('pivic', 'Phillip Island Visitor Information Centre (Newhaven)')} or ${spot('bern', 'Berninneit (Cowes)')}.</li>` +
+        `<li><strong>Hippocampe</strong> all-terrain wheelchair: ${spot('invic')}.</li>` +
+        `<li><strong>Beach Walker</strong> rollators: ${spot('grant')} or ${spot('wcivic')}.</li></ul>` +
         `<p>Ask ahead: Phillip Island ${tel('1300 366 422')} Inverloch ${tel('1300 762 433')}</p>`) +
-      SEC('a2', 'Changing Places rooms', '<p>Cowes Transit Centre; Phillip Island Health Hub (50-54 Church St, Cowes); behind Berninneit (56 Church St, Cowes); Smiths Beach; Apex Park and Guide Park (Wonthaggi); Penguin Parade Visitor Centre. They open with an MLAK key.</p>') +
-      SEC('a3', 'Beaches with easier access', '<ul><li><strong>Smiths Beach:</strong> accessible parking, an upgraded beach ramp, accessible toilets including Changing Places, picnic tables and water. Dogs are not allowed there in the summer daytime.</li>' +
-        '<li><strong>Cowes foreshore:</strong> ramp to the beach; Anderson Boat Ramp can be easier during the Esplanade works. Dogs are not allowed on Cowes Main Beach.</li></ul>' +
+      SEC('a2', 'Changing Places rooms', `<p>${spot('transit')}; ${spot('hub', 'Phillip Island Health Hub (50-54 Church St, Cowes)')}; ${spot('bern', 'behind Berninneit (56 Church St, Cowes)')}; ${spot('smiths')}; ${spot('apex')} and ${spot('guide', 'Guide Park (Wonthaggi)')}; ${spot('penguin')}. They open with an MLAK key.</p>`) +
+      SEC('a3', 'Beaches with easier access', `<ul><li>${spot('smiths')}: accessible parking, an upgraded beach ramp, accessible toilets including Changing Places, picnic tables and water. Dogs are not allowed there in the summer daytime.</li>` +
+        `<li>${spot('cowesfs')}: ramp to the beach; ${spot('anderson')} can be easier during the Esplanade works. Dogs are not allowed on Cowes Main Beach.</li></ul>` +
         '<p>Use the <strong>Easier access</strong> filter to see places with an accessible toilet, accessible parking or a wheelchair-friendly beach access nearby.</p>') +
       SEC('a4', 'Toilets anywhere', `<p>The National Public Toilet Map lists accessible toilets: ${tel('1800 990 646')}</p>`) +
       '<p class="meta">From <a href="https://www.visitphillipisland.com.au/planning-your-trip/accessibility" target="_blank" rel="noopener">Visit Phillip Island accessibility</a> (updated 5 Nov 2026) and ' +
       '<a href="https://www.visitbasscoast.com.au/plan-your-trip/accessible-bass-coast" target="_blank" rel="noopener">Accessible Bass Coast</a>. Phone to check before you go: equipment is shared.</p>';
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
-  const VERSION = '0.12.2', RELEASED = '2027-01-01';
+  const VERSION = '0.13', RELEASED = '2027-01-01';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
     `&body=${encodeURIComponent(`What's wrong (what does the sign say?):\n\n\nPlace: ${p ? p.name + ' (' + p.id + ')' : ''}\nLink: ${location.href}`)}`;
@@ -1051,7 +1088,7 @@
   }
   function aboutPage() {
     return pageHead('info', 'About this app') +
-      SEC('ab1', 'What it is', '<p>Canine a Dog Walk Here? shows where dogs can go in Bass Coast Shire and when the rules change. It is unofficial, made by a local, and is not Council advice. <strong>The sign at the entrance always wins.</strong></p>' +
+      SEC('ab1', 'What it is', '<p>Canine a Dog Walk Here? Shows where dogs can go in Bass Coast Shire and when the rules change. It is unofficial, made by a local, and is not Council advice. <strong>The sign at the entrance always wins.</strong></p>' +
         `<p>Rules checked ${esc(data.checked)} against Bass Coast Shire Council, Phillip Island Nature Parks and Parks Victoria. Each place lists its sources.</p>` +
         `<p class="meta">Version ${VERSION}, released ${new Date(RELEASED + 'T12:00:00+11:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Australia/Melbourne' })}</p>` +
         (CONTACT ? `<div class="dactions"><a class="btn" href="${reportUrl(null)}">${svg('flag')} Report a problem</a><button type="button" class="btn" data-page="suggest">${svg('pinplus')} Suggest a missing place</button><button type="button" class="btn" data-page="alerts">${svg('bell')} Alerts</button></div><p class="meta">Or email ${esc(CONTACT)}</p>` : '<p class="meta">Reporting a problem by email is coming soon.</p>')) +
@@ -1091,6 +1128,7 @@
     if (snap === 0) snapTo(1, false);
     showVets(name === 'vets');
     if (name !== 'suggest') clearSuggestPin(); else wireSuggest();
+    if (name !== 'access') clearAccessPin();
     if (name === 'alerts') refreshAlertsPage();
     if (name === 'snake') {
       $('snakehere')?.addEventListener('click', () => {
@@ -1114,7 +1152,17 @@
     render();
     $('dname').focus({ preventScroll: true });
   }
-  document.addEventListener('click', e => {
+  document.addEventListener('click', async e => {
+    const cp = e.target.closest('[data-copy]');
+    if (cp) { // coordinates for Google Maps, Apple Maps or any map app
+      const ll = cp.dataset.copy, msg = cp.closest('li, #detail')?.querySelector('.copymsg');
+      try { await navigator.clipboard.writeText(ll); if (msg) msg.textContent = `Copied ${ll}. Paste it into the search box of Google Maps, Apple Maps or any map app.`; }
+      catch { if (msg) msg.textContent = `Coordinates: ${ll}. Copy them from here into any map app.`; }
+      return;
+    }
+    const loc = e.target.closest('[data-loc]');
+    if (loc) { showAccessSpot(loc); return; }
+    if (e.target.closest('[data-front]')) { snapTo(0, false); say('Map brought to the front. Drag the panel up to read again.'); return; }
     const pg = e.target.closest('[data-page]');
     if (pg) { e.preventDefault(); openPage(pg.dataset.page); return; }
     const plan = e.target.closest('[data-plan]');
@@ -1135,7 +1183,7 @@
   function open(p, push = true) {
     const t = now();
     if (!current && !page) listScroll = $('sheet-body').scrollTop;
-    endPick(); page = null; showVets(false); clearSuggestPin();
+    endPick(); page = null; showVets(false); clearSuggestPin(); clearAccessPin();
     current = p;
     $('detail').innerHTML = detailHTML(p, t);
     $('fav').onclick = () => toggleFav(p);
@@ -1144,11 +1192,6 @@
     $('detail').hidden = false;
     $('sheet-body').scrollTop = 0;
     $('back').onclick = () => (history.state?.pushed ? history.back() : close());
-    $('copyll').onclick = async () => {
-      const ll = `${p.centre.lat.toFixed(5)}, ${p.centre.lng.toFixed(5)}`;
-      try { await navigator.clipboard.writeText(ll); $('copymsg').textContent = `Copied ${ll}. Paste it into the search box of Google Maps, Apple Maps or any map app.`; }
-      catch { $('copymsg').textContent = `Coordinates: ${ll}. Copy them from here into any map app.`; }
-    };
     $('share')?.addEventListener('click', () => navigator.share({ title: p.name, text: `${p.name}: ${R.words(p.st).head} (as of ${when(now())}). Always check the signs.`, url: location.href.split('#')[0] + '#' + p.id }).catch(() => {}));
     if (push) {
       if (history.state?.place || history.state?.page) history.replaceState({ place: p.id, pushed: history.state.pushed }, '', '#' + p.id);
@@ -1162,7 +1205,7 @@
   }
   function close() {
     const was = current;
-    current = null; page = null; endPick(); showFacilities(null); showVets(false); clearSuggestPin();
+    current = null; page = null; endPick(); showFacilities(null); showVets(false); clearSuggestPin(); clearAccessPin();
     $('detail').hidden = true;
     $('detail').innerHTML = '';
     $('listview').hidden = false;

@@ -72,6 +72,10 @@ Checked with axe-core 4.14 (WCAG 2.1 AA): no violations in the list or place vie
 `VERSION` and `RELEASED` in app.js show on the About page. For each release, bump them and `CACHE` in
 sw.js (`dogwalk-<version>`) together; `bundle.py` refuses to build if they differ. 0.x = trial, 1.0 = public launch.
 
+- 0.13, 1 Jan 2027: town buttons restyled as places (sea-tinted pills, smaller text; island parts in sand);
+  Access page: every named place shows on the map behind the page (`ACCESS_SPOTS`, a few approximate), with
+  "Bring the map to the front"; What's there: a red cross on the icon instead of "none"; vets: Directions link
+  carries the clinic's name (like places) and each vet has Copy coordinates; About: "Shows".
 - 0.12, 1 Jan 2027: picking Phillip Island opens a row of its parts under it (Cowes, Ventnor, Rhyll, Newhaven,
   Cape Woolamai, Smiths Beach, Surf Beach & Sunderland Bay; `PARTS` in app.js); tapping a picked part goes back to
   the whole island. "Copy coordinates" on each place page (for Google Maps or any map app).
