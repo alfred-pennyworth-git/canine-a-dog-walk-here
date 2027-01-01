@@ -271,14 +271,16 @@
       `<button type="button" data-town="${k}" aria-pressed="${pressed}">${k === home ? svg('home') + ' ' : ''}${esc(name)}` +
       `${k === home ? '<span class="vh"> (home map)</span>' : ''}</button>`;
     const island = town === 'phillip' || isPart(town);
-    $('towns').innerHTML = TOWNS.map(t => btn(t, t[0] === town || (t[0] === 'phillip' && island))).join('') + homeBtn;
+    $('towns').innerHTML = TOWNS.map(t => btn(t, t[0] === town || (t[0] === 'phillip' && island))).join('') + homeBtn +
+      `<button type="button" class="nodog" data-nodog="all" aria-pressed="${nodog === 'all'}">${svg('ban')} No-dog coastline: all of Bass Coast</button>` +
+      (nodog === 'all' ? `<p class="nodognote">${NODOG_NOTE_ALL}</p>` : '');
     if (island) { // put the parts row straight after the line that holds the Phillip Island button
       const all = [...$('towns').children], pi = $('towns').querySelector('[data-town="phillip"]');
       const last = all.filter(b => b.offsetTop === pi.offsetTop).pop();
       last.insertAdjacentHTML('afterend', `<div class="parts" role="group" aria-label="Parts of Phillip Island">` +
         PARTS.map(t => btn(t, t[0] === town)).join('') +
-        `<button type="button" class="nodog" data-nodog aria-pressed="${nodogOn}">${svg('ban')} No-dog coastline</button>` +
-        (nodogOn ? `<p class="nodognote">${NODOG_NOTE}</p>` : '') + '</div>');
+        `<button type="button" class="nodog" data-nodog="phillip" aria-pressed="${nodog === 'phillip'}">${svg('ban')} No-dog coastline</button>` +
+        (nodog === 'phillip' ? `<p class="nodognote">${NODOG_NOTE}</p>` : '') + '</div>');
     }
     // A button left alone on its line stays its own size, centred, instead of stretching across.
     for (const box of [$('towns'), $('towns').querySelector('.parts')]) {
@@ -292,27 +294,36 @@
   // Phillip Island coast where dogs are never allowed: Nature Parks land and no-dog beaches (from build.py).
   const NODOG_NOTE = 'Red stripes: coast where dogs are not allowed at any time (Nature Parks land and Cowes Main Beach). ' +
     'Other places are hidden while this is on. Seasonal and time-of-day bans are not included. The signs always win.';
-  let nodogOn = false, nodogLayer = null;
-  function showNoDog(on) {
-    nodogOn = on;
-    if (on && !nodogLayer) {
-      nodogLayer = L.layerGroup((data.nodogcoast || []).flatMap(l => [
+  const NODOG_NOTE_ALL = 'Red stripes: coast where dogs are not allowed at any time (Phillip Island Nature Parks land, ' +
+    'Cowes Main Beach, San Remo jetty beach, Inverloch from the caravan park to Screw Creek, and the Bunurong beaches ' +
+    'from Eagles Nest to The Oaks). Other places are hidden while this is on. ' +
+    'Seasonal and time-of-day bans are not included. The signs always win.';
+  // nodog: null (off), 'phillip' (the island, in its parts row) or 'all' (all of Bass Coast, in the towns row)
+  let nodog = null, nodogOn = false;
+  const nodogLayers = {};
+  function showNoDog(which) {
+    if (nodog) nodogLayers[nodog].remove();
+    nodog = which || null; nodogOn = !!nodog;
+    if (nodog && !nodogLayers[nodog]) {
+      nodogLayers[nodog] = L.layerGroup((data[nodog === 'all' ? 'nodogshire' : 'nodogcoast'] || []).flatMap(l => [
         L.polyline(l, { color: '#6d0f0f', weight: 12, opacity: .9, interactive: false, lineCap: 'round', className: 'nodog-edge' }),
         L.polyline(l, { color: 'url(#nodoghatch)', weight: 9, opacity: 1, interactive: false, lineCap: 'round', className: 'nodog-line' })]));
     }
-    if (on) {
-      nodogLayer.addTo(map);
+    if (nodog) {
+      nodogLayers[nodog].addTo(map);
       // red and white stripes running from top left to bottom right, drawn inside each line
       const svgEl = map.getPanes().overlayPane.querySelector('svg');
       if (svgEl && !svgEl.querySelector('#nodoghatch')) svgEl.insertAdjacentHTML('afterbegin',
         '<defs><pattern id="nodoghatch" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(-45)">' +
         '<rect width="8" height="8" fill="#ffffff"/><rect width="5" height="8" fill="#d11f1f"/></pattern></defs>');
-    } else nodogLayer?.remove();
+    }
     render(); // hides the other places while the no-dog coast is on, and brings them back after
   }
   function pickTown(k, animate = true) {
     town = k;
-    if (nodogOn && !(k === 'phillip' || isPart(k))) showNoDog(false);
+    // a town (or leaving the island) turns the no-dog coast off; the all-of-Bass-Coast one stays only when zoomed out
+    if (nodog === 'phillip' && !(k === 'phillip' || isPart(k))) showNoDog(null);
+    if (nodog === 'all' && k) showNoDog(null);
     const b = k ? AREAS.find(t => t[0] === k)[2] : edge.getBounds();
     map.fitBounds(b, { ...pad(), maxZoom: 15, animate: animate && !reduceMotion.matches });
     drawTowns();
@@ -320,12 +331,14 @@
   $('towns').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.hasAttribute('data-nodog')) {
-      // showing the no-dog coast clears any part of the island and shows the whole island
-      showNoDog(!nodogOn);
-      if (nodogOn && town !== 'phillip') pickTown('phillip'); else drawTowns();
-      say(nodogOn ? 'Showing the coast where dogs are not allowed at any time, as red stripes, on the whole island. ' + NODOG_NOTE.split('. ').slice(1).join('. ')
-        : 'No-dog coastline hidden.');
-      $('towns').querySelector('[data-nodog]')?.focus();
+      // showing the no-dog coast clears any picked part or town and shows the whole island, or all of Bass Coast
+      const which = b.dataset.nodog;
+      showNoDog(nodog === which ? null : which);
+      const to = which === 'all' ? null : 'phillip';
+      if (nodog && town !== to) pickTown(to); else drawTowns();
+      say(nodog ? `Showing the coast where dogs are not allowed at any time, as red stripes, on ${which === 'all' ? 'all of Bass Coast' : 'the whole island'}. ` +
+        'Other places are hidden while this is on. Seasonal and time-of-day bans are not included. The signs always win.' : 'No-dog coastline hidden.');
+      $('towns').querySelector(`[data-nodog="${which}"]`)?.focus();
       return;
     }
     if (b.dataset.town) {
@@ -334,7 +347,7 @@
       // the island (while any part is picked) or a town goes back to all of Bass Coast.
       const again = k === town || (k === 'phillip' && isPart(town));
       const to = again ? (isPart(k) ? 'phillip' : null) : k;
-      if (nodogOn && isPart(to)) showNoDog(false); // picking a part of the island turns the no-dog coast off
+      if (nodog === 'phillip' && isPart(to)) showNoDog(null); // picking a part of the island turns the no-dog coast off
       pickTown(to);
       say(to ? `Zoomed in on ${townName(to)}.${to === 'phillip' && !again ? ' Parts of the island are now listed under it.' : ''} Tap it again to zoom back out.`
         : 'Showing all of Bass Coast.');
@@ -951,7 +964,7 @@
       '<a href="https://www.visitbasscoast.com.au/plan-your-trip/accessible-bass-coast" target="_blank" rel="noopener">Accessible Bass Coast</a>. Phone to check before you go: equipment is shared.</p>';
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
-  const VERSION = '0.14.5', RELEASED = '2027-01-01';
+  const VERSION = '0.15', RELEASED = '2027-01-01';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
     `&body=${encodeURIComponent(`What's wrong (what does the sign say?):\n\n\nPlace: ${p ? p.name + ' (' + p.id + ')' : ''}\nLink: ${location.href}`)}`;

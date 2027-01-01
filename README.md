@@ -72,6 +72,9 @@ Checked with axe-core 4.14 (WCAG 2.1 AA): no violations in the list or place vie
 `VERSION` and `RELEASED` in app.js show on the About page. For each release, bump them and `CACHE` in
 sw.js (`dogwalk-<version>`) together; `bundle.py` refuses to build if they differ. 0.x = trial, 1.0 = public launch.
 
+- 0.15, 1 Jan 2027: "No-dog coastline: all of Bass Coast" button under the towns: red stripes on every stretch of
+  coast where dogs are never allowed (Nature Parks, Cowes Main Beach, San Remo jetty beach, Inverloch caravan park to
+  Screw Creek, Bunurong beaches), other places hidden; picking a town turns it off. build.py writes it as `nodogshire`.
 - 0.14.5, 1 Jan 2027: while the No-dog coastline is on, the other places are hidden from the map so only the red
   stripes show; they come back when it is turned off.
 - 0.14.4, 1 Jan 2027: No-dog coastline drawn as red and white diagonal stripes; turning it on clears a picked part of
