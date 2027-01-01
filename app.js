@@ -14,8 +14,29 @@
   // Install button: browsers that allow it (Chrome, Edge, Samsung Internet) fire this early, so catch it first.
   let installEvt = null, installReady = false;
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; showInstall(); });
-  addEventListener('appinstalled', () => { installEvt = null; const n = $('install'); if (n) n.hidden = true; });
+  addEventListener('appinstalled', () => { installEvt = null; const n = $('install'); if (n) n.hidden = true; aboutInstall(); });
+  async function doInstall() {
+    const e = installEvt;
+    if (!e) return;
+    installEvt = null;
+    e.prompt();
+    showInstall();
+    const r = await e.userChoice.catch(() => ({}));
+    if (r.outcome === 'accepted') $('install').hidden = true;
+    else showInstall();
+  }
+  function aboutInstall() {
+    const p = $('abinst');
+    if (!p) return;
+    const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    if (installed) { p.textContent = 'The app is installed on this device.'; p.hidden = false; }
+    else if (installEvt) {
+      p.innerHTML = 'Or install it with one tap: <button type="button" class="btn primary" id="abinst-go">Install app</button>';
+      $('abinst-go').onclick = doInstall; p.hidden = false;
+    } else p.hidden = true;
+  }
   function showInstall() {
+    aboutInstall();
     const box = $('install');
     if (!installReady || !box) return;
     const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
@@ -1029,7 +1050,7 @@
       '<a href="https://www.visitbasscoast.com.au/plan-your-trip/accessible-bass-coast" target="_blank" rel="noopener">Accessible Bass Coast</a>. Phone to check before you go: equipment is shared.</p>';
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
-  const VERSION = '0.16.8', RELEASED = '2027-01-02';
+  const VERSION = '0.16.9', RELEASED = '2027-01-02';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
     `&body=${encodeURIComponent(`What's wrong (what does the sign say?):\n\n\nPlace: ${p ? p.name + ' (' + p.id + ')' : ''}\nLink: ${location.href}`)}`;
@@ -1205,6 +1226,11 @@
         `<p>Rules checked ${esc(data.checked)} against Bass Coast Shire Council, Phillip Island Nature Parks and Parks Victoria. Each place lists its sources.</p>` +
         `<p class="meta">Version ${VERSION}, released ${new Date(RELEASED + 'T12:00:00+11:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Australia/Melbourne' })}</p>` +
         (CONTACT ? `<div class="dactions"><a class="btn" href="${reportUrl(null)}">${svg('flag')} Report a problem</a><button type="button" class="btn" data-page="suggest">${svg('pinplus')} Suggest a missing place</button><button type="button" class="btn" data-page="alerts">${svg('bell')} Alerts</button></div><p class="meta">Or email <a href="mailto:${CONTACT}">${esc(CONTACT)}</a></p>` : '<p class="meta">Reporting a problem by email is coming soon.</p>')) +
+      SEC('abi', 'Install the app', '<p>It installs from your browser, not an app store, so there is nothing to sign up for. It gets its own icon, opens full screen and works offline.</p>' +
+        '<ul><li><strong>Android, Chrome:</strong> tap ⋮ at the top right, then "Add to Home screen" or "Install app".</li>' +
+        '<li><strong>Android, Samsung Internet:</strong> tap ☰ at the bottom, then "Add page to", then "Home screen".</li>' +
+        '<li><strong>iPhone or iPad, Safari:</strong> tap Share (the square with an arrow; if you cannot see it, tap ⋯ first), then "Add to Home Screen".</li></ul>' +
+        '<p id="abinst" hidden></p>') +
       SEC('ab2', 'Privacy', '<ul><li>Canine a Dog Walk Here? is a privacy-focused service: no accounts, no cookies, no ads, and nothing about you is sold or shared.</li>' +
         '<li>Your location is used on your phone only, to sort places by distance. It is not sent anywhere, unless you choose to report a snake or suggest a place at your location.</li>' +
         '<li>Snake reports hold only the spot and the time, are public for 24 hours, then deleted. To stop spam, a scrambled code of your connection is kept for up to a day; it cannot be turned back into your internet address.</li>' +
@@ -1246,6 +1272,7 @@
     if (snap === 0) snapTo(1, false);
     showVets(name === 'vets');
     if (name !== 'suggest') clearSuggestPin(); else wireSuggest();
+    if (name === 'about') aboutInstall();
     if (name !== 'access') clearAccessPin();
     if (name === 'alerts') refreshAlertsPage();
     if (name === 'snake') {
@@ -1391,15 +1418,7 @@
 
   // ---- add to home screen hint
   $('install-hide').onclick = () => { $('install').hidden = true; store.set('installHidden', '1'); };
-  $('install-go').onclick = async () => {
-    const e = installEvt;
-    if (!e) return;
-    installEvt = null;
-    e.prompt();
-    const r = await e.userChoice.catch(() => ({}));
-    if (r.outcome === 'accepted') $('install').hidden = true;
-    else showInstall();
-  };
+  $('install-go').onclick = doInstall;
   installReady = true;
   showInstall();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn(e));
