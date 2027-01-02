@@ -677,7 +677,7 @@
   }
   map.on('zoomend', () => { pinGroups(); chips(); tick(); });
 
-  // ---- easter eggs (unannounced): a wombat on Foots Beach, hooded plovers on beaches known for breeding, penguins, wallabies,
+  // ---- easter eggs (unannounced): a wombat on Foots Beach, hooded plovers on beaches known for breeding, penguins, wallabies, black swans,
   // pelicans, Cape Barren geese and eastern barred bandicoots on Churchill Island. Each group shows at zoom 16+ when in view; not clickable,
   // hidden from screen readers, still with reduced motion. One animation loop runs only while a group is shown.
   {
@@ -1017,6 +1017,61 @@
           b.m.setLatLng([b.y, b.x]);
           cls(b.m, { w: b.face < 0, still: b.s !== 'hop' || !dt, hop: b.s === 'hop' && !!dt, graze: b.s === 'graze' });
         }
+      } });
+    }
+
+    // A pair of black swans on Swan Lake (Summerland): gliding slowly together, upending to feed, preening, resting.
+    {
+      const LAKE = [[-38.50625, 145.16107], [-38.50616, 145.16029], [-38.50593, 145.15971], [-38.50569, 145.15877], [-38.50559, 145.15823], [-38.50584, 145.158],
+        [-38.5065, 145.15804], [-38.5065, 145.1585], [-38.507, 145.16075], [-38.50734, 145.16108], [-38.50766, 145.16122], [-38.50781, 145.16099], [-38.5076, 145.16073],
+        [-38.50729, 145.1595], [-38.50716, 145.15929], [-38.50705, 145.15846], [-38.50686, 145.15755], [-38.50663, 145.15733], [-38.50596, 145.15741], [-38.50557, 145.15755],
+        [-38.50551, 145.15675], [-38.50543, 145.15672], [-38.50497, 145.15653], [-38.50408, 145.15668], [-38.50345, 145.15746], [-38.50307, 145.1592], [-38.50325, 145.16023],
+        [-38.50374, 145.16142], [-38.50531, 145.16307], [-38.50565, 145.1624], [-38.50618, 145.16196]];
+      const k = Math.cos(LAKE[0][0] * Math.PI / 180);
+      const inLake = (y, x) => {
+        let r = false;
+        for (let i = 0, j = LAKE.length - 1; i < LAKE.length; j = i++) {
+          const [yi, xi] = LAKE[i], [yj, xj] = LAKE[j];
+          if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) r = !r;
+        }
+        return r;
+      };
+      const ok = (y, x) => [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]].every(([n, e]) => inLake(y + n / M, x + e / (M * k))); // 4 m off the bank
+      const SWAN = '<path d="M1 14.6Q6.5 13.6 12 14.6T24 14.6" stroke="#fff" stroke-width=".7" fill="none" opacity=".75"/><g class="sb">' +
+        '<path d="M2 11.5C1 9.5 2 8 3.5 7.5C6 6.6 9.5 7 12.5 8C14.5 8.7 15.6 10 15.4 11.6C15.2 13.3 13.5 14 11 14C7.5 14 4 13.7 2 11.5Z" fill="#1b1b1e"/>' +
+        '<path d="M4 8.2C5 7 7 6.8 8.5 7.6C7.5 7.4 6.2 7.6 5.5 8.6Z" fill="#45454c"/><path d="M2.2 8.5L.5 6.8L3.4 7.6Z" fill="#1b1b1e"/>' +
+        '<g class="sn"><path d="M13.2 9.2C14.5 7 14 5.5 14.2 3.8C14.4 2 15.8 1 17.3 1.3C18.6 1.6 19 2.6 18.7 3.2C18 2.6 17 2.4 16.3 3C15.6 3.7 16 5.5 15.8 7.2C15.6 8.8 15 10 14.5 10.6Z" fill="#1b1b1e"/>' +
+        '<path d="M18.4 2.2L21.6 3.4L21.4 4L18.6 3.5Z" fill="#c8202a"/><path d="M20.6 3L21 3.2L20.8 3.8L20.4 3.7Z" fill="#fff"/><circle cx="17.5" cy="2.1" r=".35" fill="#d23"/></g></g>';
+      const C = [-38.5045, 145.1590];
+      const sw = [0, 1].map(i => ({ m: mk('swan', [26, 18], [12, 14], SWAN), y: C[0] + i * 3 / M, x: C[1] + i * 2 / (M * k), vy: 0, vx: 0, s: 'rest', t: rnd(1, 4), face: 1 }));
+      groups.push({ box: L.latLngBounds(LAKE), ms: sw.map(b => b.m), step(dt) {
+        sw.forEach((b, i) => {
+          const lead = sw[0];
+          b.t -= dt;
+          if (i === 1 && b.s !== 'glide' && Math.hypot((b.y - lead.y) * M, (b.x - lead.x) * M * k) > 12) b.t = 0; // keep up with its mate
+          if (b.t <= 0 && dt) {
+            const r = Math.random(), far = i === 1 && Math.hypot((b.y - lead.y) * M, (b.x - lead.x) * M * k) > 12;
+            if (!far && b.s !== 'rest' && b.s !== 'glide') { b.s = 'rest'; b.t = rnd(2, 5); }
+            else if (far || r < 0.5) {
+              b.s = 'rest'; b.t = 1;
+              for (let n = 0; n < 20; n++) {
+                let y, x;
+                if (i === 0) { const a = rnd(0, Math.PI * 2), d = rnd(10, 40); y = b.y + d * Math.sin(a) / M; x = b.x + d * Math.cos(a) / (M * k); }
+                else { y = lead.y + rnd(-5, 5) / M; x = lead.x + rnd(-5, 5) / (M * k); }
+                if (ok(y, x)) {
+                  const d = Math.hypot((y - b.y) * M, (x - b.x) * M * k);
+                  b.s = 'glide'; b.t = Math.max(d / (i === 1 && far ? 1.4 : 0.8), 0.5); b.vy = (y - b.y) / b.t; b.vx = (x - b.x) / b.t; b.face = x < b.x ? -1 : 1;
+                  break;
+                }
+              }
+            }
+            else if (r < 0.75) { b.s = 'upend'; b.t = rnd(2, 5); }
+            else { b.s = 'preen'; b.t = rnd(2, 4); }
+          }
+          if (b.s === 'glide') { b.y += b.vy * dt; b.x += b.vx * dt; }
+          b.m.setLatLng([b.y, b.x]);
+          cls(b.m, { w: b.face < 0, still: !dt, upend: b.s === 'upend', preen: b.s === 'preen' });
+        });
       } });
     }
 

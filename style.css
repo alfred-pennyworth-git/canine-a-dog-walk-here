@@ -467,4 +467,10 @@ textarea.textin { resize: vertical; min-height: 6em; }
 .wallaby.hop .wu { transform: rotate(50deg); }
 .wallaby.hop .wa { animation: bound .24s ease-in-out infinite; }
 @keyframes bound { 50% { transform: translateY(-3px); } }
+.swan svg { filter: drop-shadow(0 0 1.2px rgba(255,255,255,.8)); }
+.swan .sb { transform-origin: 9px 13px; transition: transform .6s; animation: swell 2.2s ease-in-out infinite alternate; }
+.swan .sn { transform-origin: 14px 10px; transition: transform .6s, opacity .3s; }
+.swan.upend .sb { transform: rotate(55deg); animation: none; }
+.swan.upend .sn { opacity: 0; }
+.swan.preen .sn { transform: rotate(-35deg); }
 @media (prefers-reduced-motion: reduce) { .critter * { animation: none !important; } }
