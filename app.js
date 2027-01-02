@@ -2236,6 +2236,8 @@
   function aboutPage() {
     return pageHead('info', 'About this app') +
       '<p class="pledge">No accounts, no cookies, no ads, no selling data, no tracking, no bullshit and no wombats.</p>' +
+      '<p class="ack"><svg class="aflag" viewBox="0 0 40 20" role="img" aria-label="Aboriginal flag"><rect width="40" height="10" fill="#000"/><rect y="10" width="40" height="10" fill="#c8102e"/><circle cx="20" cy="10" r="5" fill="#ffd100"/></svg>' +
+      '<span>Canine a Dog Walk Here? acknowledges the Bunurong people, the Traditional Owners of the lands and waters of Bass Coast and Millowl (Phillip Island), and pays respect to their Elders past and present.</span></p>' +
       SEC('ab1', 'What it is', '<p>Canine a Dog Walk Here? Shows where dogs can go in Bass Coast Shire and when the rules change. It is unofficial, made by a resident, and is not Council advice.</p><p class="signwins"><strong>The sign at the entrance always wins.</strong></p>' +
         `<p>Rules checked ${esc(data.checked)} against Bass Coast Shire Council, Phillip Island Nature Parks and Parks Victoria. Each place lists its sources.</p>` +
         `<p class="meta">Version ${VERSION}, released ${new Date(RELEASED + 'T12:00:00+11:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Australia/Melbourne' })}</p>` +
