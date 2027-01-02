@@ -677,65 +677,303 @@
   }
   map.on('zoomend', () => { pinGroups(); chips(); tick(); });
 
-  // ---- the Foots Beach wombat: an unannounced easter egg. Walks the beach line when it is in view at zoom 16+;
-  // not clickable, hidden from screen readers, stands still with reduced motion.
+  // ---- easter eggs (unannounced): a wombat on Foots Beach, hooded plovers on beaches known for breeding, penguins,
+  // pelicans, Cape Barren geese and eastern barred bandicoots on Churchill Island. Each group shows at zoom 16+ when in view; not clickable,
+  // hidden from screen readers, still with reduced motion. One animation loop runs only while a group is shown.
   {
-    const beach = places.find(p => p.id === 'p3');
-    const segs = beach && (Array.isArray(beach.coords[0][0]) ? beach.coords : [beach.coords]);
-    const line = segs && segs.reduce((a, b) => b.length > a.length ? b : a);
-    if (line && line.length > 1) {
-      const pts = line.map(c => L.latLng(c[0], c[1])), box = L.latLngBounds(pts);
+    const M = 111320, rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lineOf = id => {
+      const p = places.find(q => q.id === id);
+      if (!p) return null;
+      if (p.geom === 'poly') { // a beach drawn as an outline: use its southern (seaward, on this coast) edge
+        const r = p.coords.reduce((a, b) => b.length > a.length ? b : a), k = Math.cos(r[0][0] * Math.PI / 180);
+        let bi = 0, bj = 0, bd = -1;
+        for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) {
+          const dd = (r[i][0] - r[j][0]) ** 2 + ((r[i][1] - r[j][1]) * k) ** 2;
+          if (dd > bd) { bd = dd; bi = i; bj = j; }
+        }
+        const A = r.slice(bi, bj + 1), B = r.slice(bj).concat(r.slice(0, bi + 1)), mean = s => s.reduce((t, c) => t + c[0], 0) / s.length;
+        return (mean(A) < mean(B) ? A : B).map(c => L.latLng(c[0], c[1]));
+      }
+      if (p.geom !== 'line') return null;
+      const segs = Array.isArray(p.coords[0][0]) ? p.coords : [p.coords];
+      return segs.reduce((a, b) => b.length > a.length ? b : a).map(c => L.latLng(c[0], c[1]));
+    };
+    // a walkable line: at(d, off) = the point d metres along it, moved off metres sideways
+    const path = pts => {
       const cum = [0];
       for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i - 1].distanceTo(pts[i]));
       const len = cum[cum.length - 1];
-      const at = d => {
+      return { len, box: L.latLngBounds(pts), at(d, off = 0) {
+        d = clamp(d, 0, len);
         let i = 1;
         while (i < cum.length - 1 && cum[i] < d) i++;
-        const a = pts[i - 1], b = pts[i], f = (d - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1);
-        return [L.latLng(a.lat + (b.lat - a.lat) * f, a.lng + (b.lng - a.lng) * f), b.lng - a.lng];
-      };
-      const leg = (x, cls, fill) => `<rect class="wl ${cls}" x="${x}" y="12" width="3.4" height="6" rx="1.5" fill="${fill}"/>`;
-      const html = '<svg viewBox="0 0 30 20" aria-hidden="true" focusable="false">' +
+        const a = pts[i - 1], b = pts[i], f = (d - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1), k = Math.cos(a.lat * Math.PI / 180);
+        const ex = (b.lng - a.lng) * M * k, ny = (b.lat - a.lat) * M, n = Math.hypot(ex, ny) || 1;
+        return { ll: L.latLng(a.lat + (b.lat - a.lat) * f + off * ex / n / M, a.lng + (b.lng - a.lng) * f - off * ny / n / (M * k)), east: ex / n };
+      } };
+    };
+    const mk = (cls, size, anchor, html) => L.marker([0, 0], { interactive: false, keyboard: false, zIndexOffset: -100,
+      icon: L.divIcon({ className: 'critter ' + cls, iconSize: size, iconAnchor: anchor, html: `<svg viewBox="0 0 ${size[0]} ${size[1]}" aria-hidden="true" focusable="false">${html}</svg>` }) });
+    const cls = (m, c) => { const el = m.getElement(); if (el) for (const k in c) el.classList.toggle(k, c[k]); };
+    const groups = [];
+
+    // Wombat: plods the length of Foots Beach, turns at each end, stops to sniff.
+    const foots = lineOf('p3');
+    if (foots) {
+      const P = path(foots), m = mk('wombat', [30, 20], [15, 17],
         '<ellipse cx="14" cy="18.6" rx="11" ry="1.4" fill="#000" opacity=".25"/>' +
-        leg(6, 'a', '#3b312a') + leg(19, 'b', '#3b312a') +
+        '<rect class="wl a" x="6" y="12" width="3.4" height="6" rx="1.5" fill="#3b312a"/><rect class="wl b" x="19" y="12" width="3.4" height="6" rx="1.5" fill="#3b312a"/>' +
         '<g class="wbody"><path d="M3 11C2.5 5.5 7.5 3 13 3.2C17.5 3.4 20.5 4.6 22 7L22.5 12C20 14.5 14 14.6 9 14.5C5.5 14.4 3.2 13.5 3 11Z" fill="#6e6053"/>' +
         '<path d="M5 7.5C7 5 10 4.3 13 4.3" fill="none" stroke="#9a8b7d" stroke-width="1" opacity=".5" stroke-linecap="round"/>' +
         '<path d="M20 4.6C19.6 2.6 21 2 21.8 3.8Z" fill="#5a4b40"/>' +
         '<path d="M19 5C21.5 3.4 25.5 4 27 6.6C28.2 8.6 28.2 11 26.5 12C24.5 13.2 21 12.8 19.6 11.5C18 10 17.8 6.2 19 5Z" fill="#7b6c5f"/>' +
         '<ellipse cx="27.6" cy="8.8" rx="1.3" ry="1.7" fill="#201a17"/><circle cx="24.6" cy="7.3" r=".6" fill="#0d0a09"/></g>' +
-        leg(8, 'b', '#4f4238') + leg(21, 'a', '#4f4238') + '</svg>';
-      const wm = L.marker(pts[0], { interactive: false, keyboard: false, zIndexOffset: -100,
-        icon: L.divIcon({ className: 'wombat', iconSize: [30, 20], iconAnchor: [15, 17], html }) });
-      let d = 0, dir = 1, pause = 0, last = 0, running = false;
-      const step = now => {
-        if (!map.hasLayer(wm) || reduceMotion.matches) { running = false; return; }
-        const dt = Math.min((now - (last || now)) / 1000, 0.1), el = wm.getElement();
-        last = now;
+        '<rect class="wl b" x="8" y="12" width="3.4" height="6" rx="1.5" fill="#4f4238"/><rect class="wl a" x="21" y="12" width="3.4" height="6" rx="1.5" fill="#4f4238"/>');
+      let d = P.len * 0.4, dir = 1, pause = 0;
+      groups.push({ box: P.box, ms: [m], step(dt) {
         if (pause > 0) pause -= dt;
-        else {
-          d += dir * 8 * dt; // metres a second
-          if (dir > 0 ? d >= len : d <= 0) { d = Math.max(0, Math.min(len, d)); dir = -dir; pause = 2; }
-          else if (Math.random() < dt / 12) pause = 1.5 + Math.random() * 2; // stops to sniff now and then
-          const [ll, dx] = at(d);
-          wm.setLatLng(ll);
-          if (dx) el?.classList.toggle('w', dir * dx < 0);
+        else if (dt) {
+          d += dir * 8 * dt;
+          if (dir > 0 ? d >= P.len : d <= 0) { d = clamp(d, 0, P.len); dir = -dir; pause = 2; }
+          else if (Math.random() < dt / 12) pause = rnd(1.5, 3.5);
         }
-        el?.classList.toggle('still', pause > 0);
-        requestAnimationFrame(step);
-      };
-      const show = () => {
-        if (map.getZoom() >= 16 && map.getBounds().intersects(box)) {
-          if (!map.hasLayer(wm)) {
-            wm.addTo(map);
-            if (reduceMotion.matches) { wm.setLatLng(at(len / 2)[0]); wm.getElement()?.classList.add('still'); }
-          }
-          if (!running && !reduceMotion.matches) { running = true; last = 0; requestAnimationFrame(step); }
-        } else if (map.hasLayer(wm)) wm.remove();
-      };
-      map.on('moveend', show);
-      show();
+        const p = P.at(d);
+        m.setLatLng(p.ll);
+        cls(m, { w: dir * p.east < 0, still: pause > 0 || !dt });
+      } });
     }
+
+    // Hooded plovers: run-stop-peck. A burst of running (legs a blur, body level), a dead stop standing upright,
+    // a quick forward peck or two, then off in a new direction. Runs follow the wave wash up and down the beach.
+    const PLOVER = '<ellipse cx="8" cy="13.2" rx="4.5" ry=".8" fill="#000" opacity=".2"/>' +
+      '<path class="pleg" d="M7 9.5L6.3 13M9 9.5L9.6 13" stroke="#e8774a" stroke-width=".9" stroke-linecap="round"/>' +
+      '<g class="pbody"><path d="M2.4 7.6L.6 6.8L2.6 8.6Z" fill="#8f7f69"/><ellipse cx="8" cy="7.6" rx="5.6" ry="2.9" fill="#fbfbf8"/>' +
+      '<path d="M2.4 7.6C3 5.2 6 4.6 9 4.9C10.8 5.1 12 5.8 12.6 6.6C10 7.4 6 7.8 2.4 7.6Z" fill="#c2b196"/>' +
+      '<path d="M11 5.3C11.6 6.4 12.6 6.8 13.6 6.2" stroke="#fff" stroke-width="1.1" fill="none"/><circle cx="12.6" cy="4.2" r="2.3" fill="#121212"/>' +
+      '<path d="M14.5 3.7L16.4 4.3L14.5 4.9Z" fill="#d9432f"/><path d="M15.7 4.1L16.4 4.3L15.7 4.5Z" fill="#111"/>' +
+      '<circle cx="13.3" cy="3.7" r=".75" fill="#e05a3c"/><circle cx="13.3" cy="3.7" r=".35" fill="#000"/></g>';
+    for (const id of ['p19', 'p36', 'p38', 'p41']) { // Surf Beach (Phillip Island), Kilcunda East, Williamsons, Wreck Bay
+      const pts = lineOf(id);
+      if (!pts) continue;
+      const P = path(pts), span = Math.min(35, P.len / 3);
+      let c = P.len * rnd(0.3, 0.7), cdir = Math.random() < 0.5 ? -1 : 1, wave = rnd(0, 7);
+      const birds = Array.from({ length: 5 }, () => ({ m: mk('plover', [16, 14], [8, 13], PLOVER),
+        d: rnd(-span, span), o: rnd(-4, 4), vd: 0, vo: 0, t: rnd(0, 1.5), s: 'stand', face: 1 }));
+      groups.push({ box: P.box, ms: birds.map(b => b.m), step(dt) {
+        c += cdir * 0.3 * dt; // the group drifts slowly along the beach
+        if (c < span || c > P.len - span) { cdir = -cdir; c = clamp(c, span, P.len - span); }
+        wave += dt;
+        const wash = Math.sin(wave * Math.PI * 2 / 7) * 5; // the waterline moves in and out on a 7 s swell
+        for (const b of birds) {
+          b.t -= dt;
+          if (b.t <= 0 && dt) {
+            if (b.s === 'run') { b.s = 'stand'; b.t = rnd(0.5, 1.8); }
+            else if (b.s === 'stand' && Math.random() < 0.6) { b.s = 'peck'; b.t = 0.28; }
+            else if (b.s === 'peck' && Math.random() < 0.35) { b.s = 'stand'; b.t = 0.2; } // sometimes a second peck
+            else {
+              b.s = 'run'; b.t = rnd(0.3, 1.1);
+              let dirAlong = Math.random() < 0.5 ? -1 : 1;
+              if (b.d > span) dirAlong = -1; else if (b.d < -span) dirAlong = 1;
+              b.vd = dirAlong * rnd(4, 8);
+              b.vo = clamp((wash + rnd(-1.5, 1.5) - b.o) / b.t, -3, 3);
+              b.face = dirAlong;
+            }
+          }
+          if (b.s === 'run') { b.d += b.vd * dt; b.o = clamp(b.o + b.vo * dt, -8, 8); }
+          const p = P.at(c + b.d, b.o);
+          b.m.setLatLng(p.ll);
+          cls(b.m, { w: b.face * p.east < 0, still: b.s !== 'run' || !dt, peck: b.s === 'peck' });
+        }
+      } });
+    }
+
+    // Eastern barred bandicoots on Churchill Island: short bounding gallops, then stop to dig with the snout.
+    const parks = places.find(p => p.id === 'p94'), CI = [-38.501, 145.3395];
+    const ring = parks && parks.coords.filter(r => Array.isArray(r) && Array.isArray(r[0]) && (() => {
+      const la = r.map(q => q[0]), ln = r.map(q => q[1]);
+      return Math.min(...la) < CI[0] && Math.max(...la) > CI[0] && Math.min(...ln) < CI[1] && Math.max(...ln) > CI[1];
+    })()).sort((a, b) => a.length - b.length)[0];
+    if (ring) {
+      const inside = (y, x) => {
+        let r = false;
+        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+          const [yi, xi] = ring[i], [yj, xj] = ring[j];
+          if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) r = !r;
+        }
+        return r;
+      };
+      const box = L.latLngBounds(ring), k = Math.cos(CI[0] * Math.PI / 180);
+      const spot = () => { for (let n = 0; n < 50; n++) { const y = rnd(box.getSouth(), box.getNorth()), x = rnd(box.getWest(), box.getEast()); if (inside(y, x)) return [y, x]; } return CI; };
+      const BANDICOOT = '<ellipse cx="13" cy="15" rx="9" ry="1.2" fill="#000" opacity=".22"/><g class="bb">' +
+        '<rect x="6" y="10" width="2.4" height="5" rx="1" fill="#5c4d41"/><rect x="16" y="10.5" width="2" height="4.5" rx="1" fill="#5c4d41"/>' +
+        '<path d="M4 9C2 9.5 1 11 .5 12.5" stroke="#6b5a4c" stroke-width="1.2" fill="none" stroke-linecap="round"/>' +
+        '<path d="M4 9.5C3.5 5.5 7 3.5 12 3.8C16 4 19 5.5 20.5 8C19 11 15 12 11 12C7 12 4.5 11.5 4 9.5Z" fill="#8a7866"/>' +
+        '<path d="M5.5 6.5l1.2 3.5M7.6 5.4l1.2 4M9.8 4.9l1 3.8" stroke="#e6dccd" stroke-width=".9" opacity=".85" stroke-linecap="round"/>' +
+        '<path d="M18 5.5C20 4.5 22 5.5 23.5 7L25.8 8.6L23.2 9.4C21.5 10 19 9.8 18 8.6Z" fill="#94826f"/>' +
+        '<path d="M19.2 5.2C18.8 2.6 20.4 2 21 4.6Z" fill="#7a6858"/><path d="M19.6 4.8C19.4 3.3 20.2 3 20.5 4.5Z" fill="#c49a8a"/>' +
+        '<circle cx="25.6" cy="8.6" r=".6" fill="#2a201b"/><circle cx="21.4" cy="6.6" r=".6" fill="#0d0a09"/>' +
+        '<rect x="8" y="10" width="3" height="5" rx="1.2" fill="#6e5d4f"/><rect x="17.5" y="10.5" width="2.2" height="4.5" rx="1" fill="#6e5d4f"/></g>';
+      const bans = Array.from({ length: 3 }, () => { const [y, x] = spot(); return { m: mk('bandicoot', [26, 16], [13, 15], BANDICOOT), y, x, vy: 0, vx: 0, t: rnd(0, 2), s: 'dig', face: 1 }; });
+      groups.push({ box, ms: bans.map(b => b.m), step(dt) {
+        for (const b of bans) {
+          b.t -= dt;
+          if (b.t <= 0 && dt) {
+            if (b.s === 'hop') { b.s = Math.random() < 0.7 ? 'dig' : 'sit'; b.t = b.s === 'dig' ? rnd(1.5, 4) : rnd(0.8, 2); }
+            else {
+              b.t = 0.5;
+              for (let n = 0; n < 12; n++) {
+                const a = rnd(0, Math.PI * 2), r = rnd(5, 25), y = b.y + r * Math.sin(a) / M, x = b.x + r * Math.cos(a) / (M * k);
+                if (inside(y, x)) { b.s = 'hop'; b.t = r / 6; b.vy = (y - b.y) / b.t; b.vx = (x - b.x) / b.t; b.face = x < b.x ? -1 : 1; break; }
+              }
+            }
+          }
+          if (b.s === 'hop') { b.y += b.vy * dt; b.x += b.vx * dt; }
+          b.m.setLatLng([b.y, b.x]);
+          cls(b.m, { w: b.face < 0, still: b.s !== 'hop' || !dt, dig: b.s === 'dig' && !!dt });
+        }
+      } });
+    }
+
+    // Little penguins at Summerland Beach: a group surfaces in the wash, hesitates, then waddles up to the dunes
+    // in stops and starts, bunching up whenever they stop. Then the next group lands.
+    {
+      const P = a => path(a.map(c => L.latLng(c[0], c[1])));
+      const shore = P([[-38.51165, 145.1502], [-38.51131, 145.15078], [-38.51104, 145.15107], [-38.5107, 145.15164], [-38.51048, 145.15223], [-38.51028, 145.15318]]);
+      const dune = P([[-38.51097, 145.14985], [-38.51043, 145.15037], [-38.51011, 145.15078], [-38.50954, 145.15215], [-38.50921, 145.1539]]);
+      const PENGUIN = '<ellipse cx="6" cy="15.3" rx="4" ry=".8" fill="#000" opacity=".25"/><g class="pg">' +
+        '<path d="M3.4 14.7L5 15.1M7 15.1L8.6 14.7" stroke="#e7a7a0" stroke-width="1.1" stroke-linecap="round"/>' +
+        '<path d="M6 2.5C8.2 2.5 9.3 4.5 9.3 7C9.3 10.5 8.8 13.6 6.2 14.6C3.6 14.6 2.6 11 2.8 7.5C3 4.5 4 2.5 6 2.5Z" fill="#435a78"/>' +
+        '<path d="M7.2 5.5C9 6.5 9.2 9 8.9 11.3C8.5 13.4 7.6 14.4 6.4 14.5C6.8 11.5 6.8 8 7.2 5.5Z" fill="#f4f4f0"/>' +
+        '<path d="M4 7.5C2.8 9 2.4 10.6 2.6 12" stroke="#34465f" stroke-width="1.3" fill="none" stroke-linecap="round"/>' +
+        '<path d="M8.6 3.6L10.8 4.2L8.7 4.8Z" fill="#222"/><circle cx="7.6" cy="3.7" r=".45" fill="#ddd"/><circle cx="7.6" cy="3.7" r=".22" fill="#111"/></g>';
+      const pens = Array.from({ length: 6 }, () => ({ m: mk('penguin', [12, 16], [6, 15], PENGUIN), f: 0, lag: 0, face: 1, on: false }));
+      let s = 'halt', t = rnd(1, 3), U = rnd(0.2, 0.5);
+      const land = () => {
+        const f0 = rnd(0.1, 0.9), n = 3 + Math.floor(Math.random() * 4);
+        pens.forEach((p, i) => { p.on = i < n; p.f = clamp(f0 + rnd(-0.04, 0.04), 0, 1); p.lag = rnd(0, 0.08); p.face = Math.random() < 0.5 ? 1 : -1; });
+      };
+      land();
+      groups.push({ box: shore.box.extend(dune.box), ms: pens.map(p => p.m), step(dt) {
+        t -= dt;
+        if (t <= 0 && dt) {
+          if (s === 'gap') { s = 'land'; t = rnd(2, 5); U = 0; land(); }
+          else if (s === 'land' || s === 'halt') { s = 'walk'; t = rnd(1.5, 4); }
+          else { s = 'halt'; t = rnd(1, 3); }
+        }
+        if (s === 'walk') {
+          U += dt * 1.6 / 80; // about 1.6 m a second up an 80 m beach
+          if (U >= 1.1) { s = 'gap'; t = rnd(4, 9); }
+        }
+        if (s === 'land') U = clamp(U + (Math.random() - 0.5) * dt * 0.03, 0, 0.05); // jostling in the wash
+        if (s === 'halt') pens.forEach(p => p.lag *= 1 - dt * 0.6); // bunch up when they stop
+        for (const p of pens) {
+          const u = clamp(U - p.lag, 0, 1), a = shore.at(p.f * shore.len).ll, b = dune.at(p.f * dune.len).ll;
+          p.m.setLatLng([a.lat + (b.lat - a.lat) * u, a.lng + (b.lng - a.lng) * u]);
+          cls(p.m, { w: p.face < 0, still: s !== 'walk' || !dt, gone: !p.on || s === 'gap' || U - p.lag >= 1 });
+        }
+      } });
+    }
+
+    // Two Australian pelicans loafing by the San Remo feeding spot in front of the co-op: mostly standing,
+    // the odd shuffle or turn, preening, and now and then a big pouch stretch.
+    {
+      const FEED = [-38.5208, 145.3646], k = Math.cos(FEED[0] * Math.PI / 180);
+      const PELICAN = '<ellipse cx="11" cy="21" rx="7" ry="1.1" fill="#000" opacity=".22"/><g class="pe">' +
+        '<path d="M9 15.5L8.5 20.8M12 15.5L12.5 20.8" stroke="#8d949a" stroke-width="1.2" stroke-linecap="round"/>' +
+        '<path d="M2 11C1.5 7.5 5 5.5 10 6C13.5 6.4 15 8.5 14.5 11.5C14 14.5 11 16 7.5 15.8C4.5 15.6 2.3 14 2 11Z" fill="#f6f6f2"/>' +
+        '<path d="M2 10.5C2.6 8 5.5 6.8 9 7.3C10 9.5 8 11.5 4.5 12.5C3 12.4 2.2 11.8 2 10.5Z" fill="#1d1d1d"/><path d="M.8 10.8L2.4 10.2L2.6 12Z" fill="#f6f6f2"/>' +
+        '<g class="ph"><path d="M12.5 8C13 5 13 3 14.5 2C16 1.2 17.4 2 17.2 3.4C17 4.3 15.8 4.6 15.2 5.6C14.6 7 14.8 8.6 14 10Z" fill="#f6f6f2"/>' +
+        '<path d="M16.6 2.6L23.5 5.2L23.6 5.8L16.8 4.2Z" fill="#efc59a"/><path class="pouch" d="M16.8 4.2L23.6 5.8C21 6.6 18.5 6.2 16.8 4.9Z" fill="#f2ad80"/>' +
+        '<circle cx="16" cy="2.9" r=".55" fill="#111"/></g></g>';
+      const pels = [[-2, -1, 1], [3, 1.5, -1]].map(([e, n, face]) => {
+        const hy = FEED[0] + n / M, hx = FEED[1] + e / (M * k);
+        return { m: mk('pelican', [24, 22], [11, 21], PELICAN), hy, hx, y: hy, x: hx, vy: 0, vx: 0, s: 'stand', t: rnd(1, 5), face };
+      });
+      groups.push({ box: L.latLngBounds(pels.map(b => [b.hy, b.hx])).pad(0.5), ms: pels.map(b => b.m), step(dt) {
+        for (const b of pels) {
+          b.t -= dt;
+          if (b.t <= 0 && dt) {
+            const r = Math.random();
+            if (b.s !== 'stand') { b.s = 'stand'; b.t = rnd(2, 8); }
+            else if (r < 0.3) { b.s = 'turn'; b.face = -b.face; b.t = 0.5; }
+            else if (r < 0.55) {
+              const y = b.hy + rnd(-3, 3) / M, x = b.hx + rnd(-3, 3) / (M * k);
+              b.s = 'step'; b.t = rnd(1, 2); b.vy = (y - b.y) / b.t; b.vx = (x - b.x) / b.t; if (x !== b.x) b.face = x < b.x ? -1 : 1;
+            }
+            else if (r < 0.8) { b.s = 'preen'; b.t = rnd(1.5, 4); }
+            else { b.s = 'gape'; b.t = rnd(0.8, 1.6); }
+          }
+          if (b.s === 'step') { b.y += b.vy * dt; b.x += b.vx * dt; }
+          b.m.setLatLng([b.y, b.x]);
+          cls(b.m, { w: b.face < 0, still: b.s !== 'step' || !dt, preen: b.s === 'preen', gape: b.s === 'gape' });
+        }
+      } });
+    }
+
+    // A pair of Cape Barren geese on the grass at Coghlan Rd and Ellen Rd, Cowes: grazing in slow steps with
+    // heads down, heads up to look around, a walk to stay by each other, and the odd honk (the other looks up).
+    {
+      const HOME = [-38.45345, 145.25787], k = Math.cos(HOME[0] * Math.PI / 180);
+      const GOOSE = '<ellipse cx="10" cy="19.2" rx="6.5" ry="1" fill="#000" opacity=".22"/><g class="gs">' +
+        '<path d="M8.5 14L8 18.6M11.5 14L12 18.6" stroke="#e59aa0" stroke-width="1.2" stroke-linecap="round"/>' +
+        '<path d="M6.8 18.8H8.6M10.9 18.8H12.8" stroke="#111" stroke-width="1.2" stroke-linecap="round"/>' +
+        '<path d="M1.5 10C1.5 6.8 5 5.2 9.5 5.5C13.5 5.8 15.5 8 15 10.8C14.5 13.6 11.5 14.8 8 14.6C4.5 14.4 1.6 12.8 1.5 10Z" fill="#9b9d97"/>' +
+        '<path d="M3 9.5C4.5 7.5 8 7 11 7.8" stroke="#6f716b" stroke-width=".8" fill="none"/><path d="M.8 9.8L2 9.2L2.2 11Z" fill="#2b2b2b"/>' +
+        '<g fill="#3e403c"><circle cx="5" cy="9.6" r=".6"/><circle cx="7.2" cy="9" r=".6"/><circle cx="9.3" cy="9.4" r=".6"/><circle cx="6.2" cy="11" r=".55"/></g>' +
+        '<g class="gh"><path d="M12.8 7.5C13.6 5 14 3.2 15.2 2.4C16.4 1.7 17.8 2.3 17.7 3.6C17.6 4.5 16.6 4.8 16.1 5.8C15.6 7 15.8 8.6 15 10Z" fill="#a3a59f"/>' +
+        '<path d="M14.8 2.3C15.6 1.7 16.8 1.8 17.3 2.5C16.5 2.6 15.6 2.7 14.8 2.3Z" fill="#e8e8e2"/>' +
+        '<path d="M17.3 2.7L18.8 3.2L18.9 4L17.4 4.2Z" fill="#c6d83a"/><path d="M18.8 3.2L19.8 3.5L19.8 3.9L18.9 4Z" fill="#111"/>' +
+        '<circle cx="16.4" cy="3.1" r=".45" fill="#2a1d1a"/></g></g>';
+      const geese = [1, -1].map(face => ({ m: mk('goose', [22, 20], [10, 19], GOOSE), y: HOME[0] + rnd(-2, 2) / M, x: HOME[1] + face * 2 / (M * k),
+        vy: 0, vx: 0, s: 'graze', t: rnd(1, 4), face }));
+      groups.push({ box: L.latLngBounds([HOME]).pad(0.5).extend([[HOME[0] - 1e-4, HOME[1] - 1e-4], [HOME[0] + 1e-4, HOME[1] + 1e-4]]), ms: geese.map(b => b.m), step(dt) {
+        geese.forEach((b, i) => {
+          const o = geese[1 - i];
+          b.t -= dt;
+          if (b.t <= 0 && dt) {
+            const r = Math.random();
+            if (b.s !== 'graze') { b.s = 'graze'; b.t = rnd(3, 8); }
+            else if (r < 0.45) { // walk on to a spot between its partner and home
+              const y = (o.y + HOME[0]) / 2 + rnd(-3, 3) / M, x = (o.x + HOME[1]) / 2 + rnd(-3, 3) / (M * k);
+              b.s = 'walk'; b.t = rnd(1.5, 3); b.vy = (y - b.y) / b.t; b.vx = (x - b.x) / b.t; b.face = x < b.x ? -1 : 1;
+            }
+            else if (r < 0.85) { b.s = 'alert'; b.t = rnd(1, 3); }
+            else { b.s = 'honk'; b.t = 0.9; if (o.s === 'graze') { o.s = 'alert'; o.t = 1.4; } }
+          }
+          if (b.s === 'walk') { b.y += b.vy * dt; b.x += b.vx * dt; }
+          if (b.s === 'graze') { // cropping grass, edging forward
+            b.x += b.face * 0.12 * dt / (M * k);
+            if (Math.abs(b.x - HOME[1]) * M * k > 7) b.face = b.x > HOME[1] ? -1 : 1;
+          }
+          b.m.setLatLng([b.y, b.x]);
+          cls(b.m, { w: b.face < 0, still: b.s !== 'walk' || !dt, graze: b.s === 'graze', honk: b.s === 'honk' });
+        });
+      } });
+    }
+
+    let running = false, last = 0;
+    const loop = now => {
+      const on = groups.filter(g => g.shown);
+      if (!on.length || reduceMotion.matches) { running = false; return; }
+      const dt = Math.min((now - (last || now)) / 1000, 0.1);
+      last = now;
+      for (const g of on) g.step(dt);
+      requestAnimationFrame(loop);
+    };
+    const show = () => {
+      const near = map.getZoom() >= 16, view = map.getBounds();
+      for (const g of groups) {
+        const want = near && view.intersects(g.box);
+        if (want && !g.shown) { g.ms.forEach(m => m.addTo(map)); g.shown = true; g.step(0); }
+        else if (!want && g.shown) { g.ms.forEach(m => m.remove()); g.shown = false; }
+      }
+      if (!running && !reduceMotion.matches && groups.some(g => g.shown)) { running = true; last = 0; requestAnimationFrame(loop); }
+    };
+    map.on('moveend', show);
+    show();
   }
+
 
   function tick() {
     const t = now();

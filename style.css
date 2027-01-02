@@ -415,14 +415,45 @@ textarea.textin { resize: vertical; min-height: 6em; }
   padding: 3px 10px; border-radius: 99px; background: #b3261e; color: #fff; font: 800 .8rem/1.2 Nunito, sans-serif; letter-spacing: .08em; pointer-events: none;
 }
 
-/* Foots Beach wombat (decoration) */
-.wombat { pointer-events: none; }
-.wombat svg { display: block; width: 30px; height: 20px; overflow: visible; filter: drop-shadow(0 0 1.5px rgba(255,255,255,.8)); transition: transform .3s; }
-.wombat.w svg { transform: scaleX(-1); }
+/* Easter-egg critters (decoration): wombat, hooded plovers, bandicoots */
+.critter { pointer-events: none; }
+.critter svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.critter.w svg { transform: scaleX(-1); }
+.wombat svg { filter: drop-shadow(0 0 1.5px rgba(255,255,255,.8)); }
 .wombat .wl { animation: wstep .5s ease-in-out infinite alternate; }
 .wombat .wl.b { animation-delay: -.5s; }
 .wombat .wbody { animation: wbob .25s ease-in-out infinite alternate; }
 .wombat.still .wl, .wombat.still .wbody { animation: none; }
 @keyframes wstep { to { transform: translateY(-1.4px); } }
 @keyframes wbob { to { transform: translateY(-.6px); } }
-@media (prefers-reduced-motion: reduce) { .wombat * { animation: none !important; } }
+.plover svg { filter: drop-shadow(0 0 .8px rgba(0,0,0,.55)); }
+.plover .pbody { transform-origin: 8px 9.5px; transition: transform .1s; }
+.plover.peck .pbody { transform: rotate(30deg); }
+.plover:not(.still) .pleg { animation: pleg .08s steps(2) infinite; }
+@keyframes pleg { to { transform: translateX(.8px); } }
+.bandicoot svg { filter: drop-shadow(0 0 1.2px rgba(255,255,255,.75)); }
+.bandicoot .bb { transform-origin: 18px 14px; }
+.bandicoot:not(.still) .bb { animation: bhop .26s ease-in-out infinite; }
+.bandicoot.dig .bb { animation: bdig .3s ease-in-out infinite; }
+@keyframes bhop { 50% { transform: translateY(-2.2px); } }
+@keyframes bdig { 0%, 100% { transform: rotate(10deg); } 50% { transform: rotate(15deg); } }
+.penguin svg { filter: drop-shadow(0 0 1px rgba(255,255,255,.8)); transition: opacity .8s; }
+.penguin.gone svg { opacity: 0; }
+.penguin .pg { transform-origin: 6px 15px; }
+.penguin:not(.still) .pg { animation: pwad .3s ease-in-out infinite alternate; }
+@keyframes pwad { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+.pelican svg, .goose svg { filter: drop-shadow(0 0 .9px rgba(0,0,0,.55)); }
+.pelican .pe { transform-origin: 10px 21px; }
+.pelican:not(.still) .pe { animation: rock .4s ease-in-out infinite alternate; }
+.pelican .ph { transform-origin: 13.5px 9px; transition: transform .5s; }
+.pelican.preen .ph { transform: rotate(60deg); }
+.pelican .pouch { transform-origin: 17px 4.6px; transition: transform .35s; }
+.pelican.gape .ph { transform: rotate(-25deg); }
+.pelican.gape .pouch { transform: scaleY(2.4); }
+.goose .gs { transform-origin: 10px 19px; }
+.goose:not(.still) .gs { animation: rock .35s ease-in-out infinite alternate; }
+.goose .gh { transform-origin: 14.5px 9.5px; transition: transform .4s; }
+.goose.graze .gh { transform: rotate(72deg); }
+.goose.honk .gh { transform: rotate(-18deg); }
+@keyframes rock { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) { .critter * { animation: none !important; } }
