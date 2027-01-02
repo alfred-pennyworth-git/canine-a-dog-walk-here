@@ -1146,7 +1146,7 @@
           `<circle cx="15" cy="3.8" r="1.9" fill="${c}"/><path d="M15.6 3.2L16.9 3.6L16.7 4.6L15.4 4.3Z" fill="#333"/></g>`;
         const bikes = ['#d7263d', '#1b6ca8', '#f4b400', '#2a9d4b', '#222', '#ff6f00'].map((c, i) =>
           ({ m: mk('moto', [22, 14], [11, 13], BIKE(c)), d: i * 30, f: rnd(0.95, 1.03), off: rnd(-3, 3), to: 0, tt: rnd(1, 4), sp: 40 }));
-        groups.push({ box: P.box, ms: bikes.map(b => b.m), step(dt) {
+        groups.push({ box: P.box, minZoom: () => 13, ms: bikes.map(b => b.m), step(dt) {
           for (const b of bikes) {
             const want = v[Math.floor(wrap(b.d) / 10) % N] * b.f;
             b.sp += clamp(want - b.sp, -12 * dt, 7 * dt);
