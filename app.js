@@ -700,7 +700,7 @@
 
   const eggArt = []; // one picture of each easter-egg animal, for the end of the About page
   // ---- easter eggs (unannounced): a wombat on Foots Beach, hooded plovers on beaches known for breeding, penguins, wallabies, black swans (and more below),
-  // pelicans, Cape Barren geese and eastern barred bandicoots on Churchill Island. Each group shows at zoom 15+ when in view; not clickable,
+  // pelicans, Cape Barren geese and eastern barred bandicoots on Churchill Island. Each group shows when the map shows 7 km across or less and it is in view; not clickable,
   // hidden from screen readers, still with reduced motion. One animation loop runs only while a group is shown.
   {
     const M = 111320, rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1146,7 +1146,7 @@
           `<circle cx="15" cy="3.8" r="1.9" fill="${c}"/><path d="M15.6 3.2L16.9 3.6L16.7 4.6L15.4 4.3Z" fill="#333"/></g>`;
         const bikes = ['#d7263d', '#1b6ca8', '#f4b400', '#2a9d4b', '#222', '#ff6f00'].map((c, i) =>
           ({ m: mk('moto', [22, 14], [11, 13], BIKE(c)), d: i * 30, f: rnd(0.95, 1.03), off: rnd(-3, 3), to: 0, tt: rnd(1, 4), sp: 40 }));
-        groups.push({ box: P.box, minZoom: () => 13, ms: bikes.map(b => b.m), step(dt) {
+        groups.push({ box: P.box, span: () => 28000, ms: bikes.map(b => b.m), step(dt) {
           for (const b of bikes) {
             const want = v[Math.floor(wrap(b.d) / 10) % N] * b.f;
             b.sp += clamp(want - b.sp, -12 * dt, 7 * dt);
@@ -1611,9 +1611,9 @@
           } });
         }
 
-        // Lights you can see from afar at night: in dark mode these show from zoom 14, one step further out
-        // than the rest (like the flare seen from Cowes), otherwise from zoom 15 like the rest.
-        const farAtNight = () => isDark() ? 14 : 15;
+        // Lights you can see from afar at night: in dark mode these show with up to 14 km of map across the
+        // screen, twice as far out as the rest (like the flare seen from Cowes), otherwise 7 km like the rest.
+        const farAtNight = () => isDark() ? 14000 : 7000;
 
         // An LPG tanker at the Esso Long Island Point jetty, Hastings: moored loading a while, then out down the
         // channel until it fades into the distance; later a tanker comes back in and berths.
@@ -1647,7 +1647,7 @@
           const m = mk('flare', [14, 40], [7, 39], FLARE);
           m.setLatLng([-38.30546, 145.22078]);
           let big = 0, next = rnd(30, 90);
-          groups.push({ box: L.latLngBounds([[-38.3065, 145.2195], [-38.3045, 145.2220]]), minZoom: farAtNight, ms: [m], step(dt) {
+          groups.push({ box: L.latLngBounds([[-38.3065, 145.2195], [-38.3045, 145.2220]]), span: farAtNight, ms: [m], step(dt) {
             next -= dt; big -= dt;
             if (next <= 0 && dt) { big = rnd(8, 20); next = rnd(60, 150); }
             cls(m, { big: big > 0, still: !dt });
@@ -1663,7 +1663,7 @@
             '<path d="M5 4.8L7 2.4L9 4.8Z" fill="#c8202a"/><circle class="lamp" cx="7" cy="6.3" r="1.1" fill="#fff6c2"/>';
           const m = mk('lighthouse', [14, 28], [7, 27], LIGHT);
           m.setLatLng([-38.56505, 145.35689]);
-          groups.push({ box: L.latLngBounds([[-38.5660, 145.3560], [-38.5641, 145.3578]]), minZoom: farAtNight, ms: [m], step(dt) { cls(m, { still: !dt }); } });
+          groups.push({ box: L.latLngBounds([[-38.5660, 145.3560], [-38.5641, 145.3578]]), span: farAtNight, ms: [m], step(dt) { cls(m, { still: !dt }); } });
         }
 
         // Rhyll's freshwater ponds and wetland (by Trophy Trout Lake), where pobblebonks and eastern long-necked
@@ -1821,9 +1821,12 @@
     };
     const show = () => {
       document.documentElement.classList.toggle('night', isDark()); // dark mode: lights glow and show from further out
-      const z = map.getZoom(), view = map.getBounds();
+      // Shown by how much map is on screen, not by zoom number, so a phone and a wide computer screen feel the
+      // same: up to 7 km across by default (a 735-pixel-wide window at zoom 13.75 shows 6.5 km).
+      const view = map.getBounds(), mid = view.getCenter().lat;
+      const across = L.latLng(mid, view.getWest()).distanceTo(L.latLng(mid, view.getEast()));
       for (const g of groups) {
-        const want = z >= (g.minZoom ? g.minZoom() : 15) && view.intersects(g.box);
+        const want = across <= (g.span ? g.span() : 7000) && view.intersects(g.box);
         if (want && !g.shown) { g.ms.forEach(m => m.addTo(map)); g.shown = true; g.step(0); }
         else if (!want && g.shown) { g.ms.forEach(m => m.remove()); g.shown = false; }
       }
