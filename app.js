@@ -700,7 +700,7 @@
 
   const eggArt = []; // one picture of each easter-egg animal, for the end of the About page
   // ---- easter eggs (unannounced): a wombat on Foots Beach, hooded plovers on beaches known for breeding, penguins, wallabies, black swans (and more below),
-  // pelicans, Cape Barren geese and eastern barred bandicoots on Churchill Island. Each group shows at zoom 13+ when in view; not clickable,
+  // pelicans, Cape Barren geese and eastern barred bandicoots on Churchill Island. Each group shows at zoom 15+ when in view; not clickable,
   // hidden from screen readers, still with reduced motion. One animation loop runs only while a group is shown.
   {
     const M = 111320, rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1611,9 +1611,9 @@
           } });
         }
 
-        // Lights you can see from afar at night: in dark mode these show from zoom 12 (like the flare seen from
-        // Cowes), otherwise from zoom 13 like the rest.
-        const farAtNight = () => isDark() ? 12 : 13;
+        // Lights you can see from afar at night: in dark mode these show from zoom 14, one step further out
+        // than the rest (like the flare seen from Cowes), otherwise from zoom 15 like the rest.
+        const farAtNight = () => isDark() ? 14 : 15;
 
         // An LPG tanker at the Esso Long Island Point jetty, Hastings: moored loading a while, then out down the
         // channel until it fades into the distance; later a tanker comes back in and berths.
@@ -1736,20 +1736,25 @@
       }
     }
 
-    let running = false, last = 0;
+    let running = false, last = 0, odd = false;
     const loop = now => {
       const on = groups.filter(g => g.shown);
       if (!on.length || reduceMotion.matches) { running = false; return; }
-      const dt = Math.min((now - (last || now)) / 1000, 0.1);
-      last = now;
-      for (const g of on) g.step(dt);
+      // with lots on screen (zoomed out), move them every other frame: half the work for phones, same look
+      const busy = on.reduce((n, g) => n + g.ms.length, 0) > 60;
+      odd = !odd;
+      if (!busy || odd) {
+        const dt = Math.min((now - (last || now)) / 1000, 0.1);
+        last = now;
+        for (const g of on) g.step(dt);
+      }
       requestAnimationFrame(loop);
     };
     const show = () => {
       document.documentElement.classList.toggle('night', isDark()); // dark mode: lights glow and show from further out
       const z = map.getZoom(), view = map.getBounds();
       for (const g of groups) {
-        const want = z >= (g.minZoom ? g.minZoom() : 13) && view.intersects(g.box);
+        const want = z >= (g.minZoom ? g.minZoom() : 15) && view.intersects(g.box);
         if (want && !g.shown) { g.ms.forEach(m => m.addTo(map)); g.shown = true; g.step(0); }
         else if (!want && g.shown) { g.ms.forEach(m => m.remove()); g.shown = false; }
       }
