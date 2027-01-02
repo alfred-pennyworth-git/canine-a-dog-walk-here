@@ -609,4 +609,20 @@ textarea.textin { resize: vertical; min-height: 6em; }
 .night .leaflet-marker-pane .lighthouse svg { filter: drop-shadow(0 0 3px #fff6c2); }
 @keyframes sweep { 0% { transform: scaleX(1); } 25% { transform: scaleX(0); } 50% { transform: scaleX(-1); } 75% { transform: scaleX(0); } 100% { transform: scaleX(1); } }
 @keyframes flash { 0%, 18%, 32%, 68%, 82%, 100% { transform: scale(1); } 25%, 75% { transform: scale(3.2); } }
+.frog svg, .turtle svg { filter: drop-shadow(0 0 1px rgba(255,255,255,.8)); overflow: visible; }
+.frog .bk3 { opacity: 0; }
+.frog .thr { transform-origin: 10.9px 7.6px; }
+.frog.call .thr { animation: throat .35s ease-in-out infinite alternate; }
+@keyframes throat { to { transform: scale(1.9, 1.7); } }
+.night .leaflet-marker-pane .frog.call .bk3 { animation: bonk 1.4s ease-out infinite; }
+@keyframes bonk { 0% { opacity: 0; transform: translateY(1px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-3px); } }
+.frog.hop svg { animation: fhop .35s ease-out; }
+@keyframes fhop { 50% { transform: translateY(-3px); } }
+.turtle .trp { display: none; }
+.turtle.swim .tb, .turtle.swim .tl { opacity: 0; }
+.turtle.swim .trp { display: inline; }
+.turtle.swim svg { animation: swell 2s ease-in-out infinite alternate; }
+.turtle .tn { transform-origin: 13.2px 7.6px; transition: transform .6s; }
+.turtle.bask .tn { transform: rotate(-12deg) translateY(-.6px); }
+.turtle:not(.still) .tl { animation: rock .5s ease-in-out infinite alternate; }
 @media (prefers-reduced-motion: reduce) { .critter * { animation: none !important; } }

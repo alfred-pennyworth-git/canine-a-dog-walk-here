@@ -1666,6 +1666,75 @@
           groups.push({ box: L.latLngBounds([[-38.5660, 145.3560], [-38.5641, 145.3578]]), minZoom: farAtNight, ms: [m], step(dt) { cls(m, { still: !dt }); } });
         }
 
+        // Rhyll's freshwater ponds and wetland (by Trophy Trout Lake), where pobblebonks and eastern long-necked
+        // turtles have been recorded (Atlas of Living Australia).
+        // Pobblebonks (eastern banjo frogs): sitting on the wetland edge, throats pulsing as they call "bonk",
+        // the odd hop; they call far more at night.
+        {
+          const HOME = [-38.46473, 145.29746], k = kOf(HOME[0]);
+          const FROG = '<text class="bk3" x="8" y="-.5" font-size="4.2" font-weight="700" fill="#fff6c2" font-family="sans-serif">bonk</text>' +
+            '<ellipse cx="7" cy="9.3" rx="5" ry=".7" fill="#000" opacity=".22"/>' +
+            '<path d="M1.5 8.6C1 6.4 3 5.4 4.6 6.4L3.6 8.8Z" fill="#6b5a3c"/>' +
+            '<path d="M2 7.6C2.4 4.6 5.4 3.2 8.6 3.6C11 3.9 12.6 5.4 12.4 7.2C12.2 8.6 10.8 9.2 8.6 9.2H3.6C2.6 9.2 2 8.6 2 7.6Z" fill="#8a7650"/>' +
+            '<path d="M4 5.4L5 5M6.6 4.4L7.4 4.2M5.6 6.8L6.4 6.6M8.4 6.2L9.2 6" stroke="#5d4c30" stroke-width=".6" stroke-linecap="round"/>' +
+            '<path d="M9.6 8.8L12.6 9.2" stroke="#6b5a3c" stroke-width=".8" stroke-linecap="round"/>' +
+            '<ellipse class="thr" cx="10.9" cy="7.6" rx="1.3" ry=".8" fill="#e8d9a8"/>' +
+            '<circle cx="10.2" cy="4.2" r="1.1" fill="#8a7650"/><circle cx="10.3" cy="4.1" r=".55" fill="#c9a23a"/><circle cx="10.3" cy="4.1" r=".3" fill="#111"/>';
+          const frogs = Array.from({ length: 4 }, (_, i) => ({ m: mk('frog f' + (i % 3), [14, 10], [7, 9], FROG), y: HOME[0] + rnd(-12, 12) / M, x: HOME[1] + rnd(-12, 12) / (M * k),
+            vy: 0, vx: 0, s: 'sit', t: rnd(0.5, 6), face: Math.random() < 0.5 ? 1 : -1 }));
+          groups.push({ box: L.latLngBounds([[HOME[0] - 3e-4, HOME[1] - 3e-4], [HOME[0] + 3e-4, HOME[1] + 3e-4]]), ms: frogs.map(b => b.m), step(dt) {
+            const night = isDark();
+            for (const b of frogs) {
+              b.t -= dt;
+              if (b.t <= 0 && dt) {
+                const r = Math.random();
+                if (b.s !== 'sit') { b.s = 'sit'; b.t = rnd(2, 8); }
+                else if (r < (night ? 0.7 : 0.3)) { b.s = 'call'; b.t = rnd(2, 5); }
+                else if (r < (night ? 0.8 : 0.55)) {
+                  const away = Math.hypot((b.y - HOME[0]) * M, (b.x - HOME[1]) * M * k);
+                  const a = away > 14 ? Math.atan2((HOME[0] - b.y) * M, (HOME[1] - b.x) * M * k) : rnd(0, Math.PI * 2), d = rnd(0.5, 1.5);
+                  b.s = 'hop'; b.t = 0.35; b.vy = d * Math.sin(a) / M / b.t; b.vx = d * Math.cos(a) / (M * k) / b.t; b.face = Math.cos(a) < 0 ? -1 : 1;
+                }
+                else b.t = rnd(2, 6);
+              }
+              if (b.s === 'hop') { b.y += b.vy * dt; b.x += b.vx * dt; }
+              b.m.setLatLng([b.y, b.x]);
+              cls(b.m, { w: b.face < 0, still: b.s !== 'hop' || !dt, call: b.s === 'call' && !!dt, hop: b.s === 'hop' && !!dt });
+            }
+          } });
+        }
+
+        // An eastern long-necked turtle in the Rhyll ponds: swimming with just its head up, climbing out to bask on
+        // the bank, and now and then walking overland, neck out, to another pond, as these turtles do.
+        {
+          const PONDS = [[-38.46197, 145.29445], [-38.46067, 145.29679], [-38.46179, 145.29701], [-38.46441, 145.29639]], k = kOf(PONDS[0][0]);
+          const TURTLE = '<ellipse cx="9" cy="9.4" rx="7" ry=".8" fill="#000" opacity=".22"/><g class="tl"><path d="M5 8.2L4.2 9.6M12 8.2L12.8 9.6" stroke="#5a4a36" stroke-width="1.3" stroke-linecap="round"/></g>' +
+            '<g class="tb"><path d="M2.6 8.2C2.8 6.6 5.4 5.6 8.4 5.6C11.4 5.6 13.6 6.6 13.8 8.2Z" fill="#4e4030"/>' +
+            '<path d="M5 6.4L8.4 6L11.8 6.4M3.8 7.5H12.8M8.4 6V8.2" stroke="#6e5c44" stroke-width=".45" fill="none"/><path d="M3 8.2L2 8.8" stroke="#5a4a36" stroke-width=".8"/></g>' +
+            '<g class="tn"><path d="M13.2 7.6C14.8 7.2 16.2 6.4 17.4 5.6" stroke="#6b5a42" stroke-width="1" fill="none" stroke-linecap="round"/><ellipse cx="18.2" cy="5.2" rx="1.2" ry=".8" fill="#6b5a42"/><circle cx="18.5" cy="4.9" r=".25" fill="#111"/></g>' +
+            '<path class="trp" d="M1 8.6Q9 7.4 17 8.6M11.5 6.4Q17 5.4 19 6.6" stroke="#fff" stroke-width=".55" fill="none" opacity=".8"/>';
+          const m = mk('turtle', [20, 10], [9, 9], TURTLE);
+          let pond = 0, y = PONDS[0][0], x = PONDS[0][1], vy = 0, vx = 0, s = 'swim', t = rnd(10, 30), face = 1;
+          groups.push({ box: L.latLngBounds(PONDS).pad(0.5), ms: [m], step(dt) {
+            t -= dt;
+            if (t <= 0 && dt) {
+              if (s === 'swim') { s = Math.random() < 0.65 ? 'bask' : 'walk'; }
+              else if (s === 'bask') { s = Math.random() < 0.5 ? 'swim' : 'walk'; }
+              else { s = 'swim'; }
+              if (s === 'walk') {
+                const to = [0, 1, 2, 3].filter(i => i !== pond)[Math.floor(Math.random() * 3)];
+                const [ty, tx] = PONDS[to], d = Math.hypot((ty - y) * M, (tx - x) * M * k);
+                t = Math.max(d / 1, 1); vy = (ty - y) / t; vx = (tx - x) / t; face = tx < x ? -1 : 1; pond = to;
+              }
+              else t = s === 'swim' ? rnd(15, 40) : rnd(10, 30);
+            }
+            if (s === 'walk') { y += vy * dt; x += vx * dt; }
+            if (s === 'swim' && dt) { x += face * 0.15 * dt / (M * k); if (Math.abs(x - PONDS[pond][1]) * M * k > 5) face = x > PONDS[pond][1] ? -1 : 1; }
+            m.setLatLng([y, x]);
+            cls(m, { w: face < 0, still: s !== 'walk' || !dt, swim: s === 'swim', bask: s === 'bask' });
+          } });
+        }
+
         // Thirty Frenchmen, each strolling a different road or track on French Island: striped shirt, red scarf,
         // beret, baguette. They stroll, stop, wave the baguette to make a point, and now and then take a bite.
         const FRENCH = '<ellipse cx="6" cy="21.2" rx="3.5" ry=".8" fill="#000" opacity=".22"/>' +
