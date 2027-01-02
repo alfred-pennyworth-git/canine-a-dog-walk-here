@@ -456,4 +456,15 @@ textarea.textin { resize: vertical; min-height: 6em; }
 .goose.graze .gh { transform: rotate(72deg); }
 .goose.honk .gh { transform: rotate(-18deg); }
 @keyframes rock { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+.swimmer svg { transition: opacity .6s; }
+.swimmer.gone svg { opacity: 0; }
+.swimmer .sw { animation: swell 1.6s ease-in-out infinite alternate; }
+.swimmer.d1 .sw { animation-delay: -.4s; } .swimmer.d2 .sw { animation-delay: -.8s; } .swimmer.d3 .sw { animation-delay: -1.2s; }
+@keyframes swell { from { transform: translateY(-.5px) rotate(-3deg); } to { transform: translateY(.7px) rotate(3deg); } }
+.wallaby svg { filter: drop-shadow(0 0 1.2px rgba(255,255,255,.75)); }
+.wallaby .wu { transform-origin: 7px 15px; transition: transform .25s; }
+.wallaby.graze .wu { transform: rotate(65deg); }
+.wallaby.hop .wu { transform: rotate(50deg); }
+.wallaby.hop .wa { animation: bound .24s ease-in-out infinite; }
+@keyframes bound { 50% { transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) { .critter * { animation: none !important; } }

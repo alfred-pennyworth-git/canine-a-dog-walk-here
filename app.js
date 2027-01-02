@@ -677,7 +677,7 @@
   }
   map.on('zoomend', () => { pinGroups(); chips(); tick(); });
 
-  // ---- easter eggs (unannounced): a wombat on Foots Beach, hooded plovers on beaches known for breeding, penguins,
+  // ---- easter eggs (unannounced): a wombat on Foots Beach, hooded plovers on beaches known for breeding, penguins, wallabies,
   // pelicans, Cape Barren geese and eastern barred bandicoots on Churchill Island. Each group shows at zoom 16+ when in view; not clickable,
   // hidden from screen readers, still with reduced motion. One animation loop runs only while a group is shown.
   {
@@ -949,6 +949,74 @@
           b.m.setLatLng([b.y, b.x]);
           cls(b.m, { w: b.face < 0, still: b.s !== 'walk' || !dt, graze: b.s === 'graze', honk: b.s === 'honk' });
         });
+      } });
+    }
+
+    // A raft of little penguins floating off Summerland Beach: bobbing on the swell, drifting, diving and popping up.
+    {
+      const C = [-38.5113, 145.1522], k = Math.cos(C[0] * Math.PI / 180);
+      const SWIM = '<g class="sw"><path d="M1.5 5.2C2 3.6 4.5 3 7.5 3.3C9 3.4 10 3.8 10.6 4.4C10.8 3 11.6 2 12.6 2.2C13.4 2.4 13.5 3.3 13 3.9L13.9 4.2L12.9 4.5C12.5 5.2 11.5 5.6 10.5 5.7C8 6.2 4 6.2 1.5 5.2Z" fill="#3b506c"/>' +
+        '<path d="M3 5.3C6 5.8 9 5.6 10.8 5.3" stroke="#e8eef0" stroke-width=".6" fill="none" opacity=".8"/><circle cx="12.5" cy="2.9" r=".25" fill="#ddd"/></g>' +
+        '<path d="M0 6.4Q3.5 5.6 7 6.4T14 6.4" stroke="#fff" stroke-width=".6" fill="none" opacity=".7"/>';
+      let cx = 0, cdir = 1;
+      const raft = Array.from({ length: 8 }, (_, i) => ({ m: mk('swimmer d' + (i % 4), [14, 8], [7, 5], SWIM),
+        e: rnd(-15, 15), n: rnd(-8, 8), t: rnd(2, 10), down: false, face: Math.random() < 0.5 ? 1 : -1 }));
+      groups.push({ box: L.latLngBounds([[C[0] - 2e-4, C[1] - 4e-4], [C[0] + 2e-4, C[1] + 4e-4]]), ms: raft.map(b => b.m), step(dt) {
+        cx += cdir * 0.4 * dt; // the raft drifts along the beach
+        if (Math.abs(cx) > 40) cdir = cx > 0 ? -1 : 1;
+        for (const b of raft) {
+          b.t -= dt;
+          if (b.t <= 0 && dt) {
+            if (b.down) { b.down = false; b.t = rnd(4, 14); b.e = clamp(b.e + rnd(-6, 6), -18, 18); b.n = clamp(b.n + rnd(-4, 4), -10, 10); b.face = Math.random() < 0.5 ? 1 : -1; }
+            else { b.down = true; b.t = rnd(1.5, 4); } // dives, surfaces a few metres away
+          }
+          b.e += b.face * 0.15 * dt; // paddling slowly
+          b.m.setLatLng([C[0] + b.n / M, C[1] + (cx + b.e) / (M * k)]);
+          cls(b.m, { w: b.face < 0, gone: b.down, still: !dt });
+        }
+      } });
+    }
+
+    // Swamp wallabies round Ventnor Rd and Flynns Beach Rd: grazing hunched on all fours, sitting up to look round,
+    // a few hops now and then. Now and again something startles them: all sit up, then bound off the same way.
+    {
+      const X = [-38.4996, 145.1557], k = Math.cos(X[0] * Math.PI / 180);
+      const WALLABY = '<ellipse cx="11" cy="19.2" rx="7" ry="1" fill="#000" opacity=".22"/><g class="wa">' +
+        '<path d="M5 15C2.5 16 1 17.5 .3 19" stroke="#2e2520" stroke-width="1.6" fill="none" stroke-linecap="round"/>' +
+        '<path d="M5.5 12.5C5 15.5 7 17.6 10 18.2L12.8 18.6L12.6 19.2L8 19C5.5 18.6 4 16.5 4.2 13.5Z" fill="#3a2e27"/>' +
+        '<g class="wu"><path d="M4.5 14C3.5 9.5 5.5 5.5 9 4.6C11.5 4 13 5.5 13 8C13 11 12.5 14 10.5 16C8 17.5 5.2 16.5 4.5 14Z" fill="#4a3a30"/>' +
+        '<path d="M11.6 8C12.4 10.5 12 13.5 10.5 15.5C11 12.5 11 10 11.6 8Z" fill="#a36a3f"/><path d="M11.5 10.5L13.6 12.6" stroke="#3a2e27" stroke-width="1" stroke-linecap="round"/>' +
+        '<path d="M10.2 3.4C9.8 1.2 10.6 .3 11.4 2.4Z" fill="#33281f"/><path d="M11.2 3C11.2 .8 12 .2 12.5 2.5Z" fill="#3a2e26"/>' +
+        '<path d="M9.5 4.8C10 2.8 12 1.8 14 2.4L16.8 3.6C17.2 4.2 16.8 4.8 16 4.9L13.5 5.6C12 6.3 10.2 6.2 9.5 4.8Z" fill="#3f322a"/>' +
+        '<path d="M12 4.7L15.5 4.3" stroke="#b08a66" stroke-width=".5"/><circle cx="13.2" cy="3.4" r=".45" fill="#000"/><circle cx="16.7" cy="4.1" r=".4" fill="#111"/></g></g>';
+      const mobs = Array.from({ length: 6 }, () => {
+        const a = rnd(0, Math.PI * 2), r = rnd(15, 110), hy = X[0] + r * Math.sin(a) / M, hx = X[1] + r * Math.cos(a) / (M * k);
+        return { m: mk('wallaby', [24, 20], [11, 19], WALLABY), hy, hx, y: hy, x: hx, vy: 0, vx: 0, s: 'graze', t: rnd(1, 8), face: Math.random() < 0.5 ? 1 : -1 };
+      });
+      const hop = (b, ang, dist) => {
+        const y = b.y + dist * Math.sin(ang) / M, x = b.x + dist * Math.cos(ang) / (M * k);
+        b.s = 'hop'; b.t = dist / 6; b.vy = (y - b.y) / b.t; b.vx = (x - b.x) / b.t; b.face = Math.cos(ang) < 0 ? -1 : 1;
+      };
+      let scare = rnd(40, 90), fleeAng = 0;
+      groups.push({ box: L.latLngBounds(mobs.map(b => [b.hy, b.hx])).pad(0.3), ms: mobs.map(b => b.m), step(dt) {
+        scare -= dt;
+        if (scare <= 0 && dt) { // startled: everyone sits up, then they bound off together
+          scare = rnd(50, 110); fleeAng = rnd(0, Math.PI * 2);
+          mobs.forEach(b => { b.s = 'alarm'; b.t = rnd(0.6, 1.4); });
+        }
+        for (const b of mobs) {
+          b.t -= dt;
+          if (b.t <= 0 && dt) {
+            const away = Math.hypot((b.y - b.hy) * M, (b.x - b.hx) * M * k);
+            if (b.s === 'alarm') hop(b, fleeAng + rnd(-0.4, 0.4), rnd(10, 18));
+            else if (b.s !== 'graze') { b.s = 'graze'; b.t = rnd(4, 12); }
+            else if (Math.random() < 0.55) { b.s = 'sit'; b.t = rnd(2, 5); }
+            else hop(b, away > 30 ? Math.atan2((b.hy - b.y) * M, (b.hx - b.x) * M * k) : rnd(0, Math.PI * 2), rnd(3, 10));
+          }
+          if (b.s === 'hop') { b.y += b.vy * dt; b.x += b.vx * dt; }
+          b.m.setLatLng([b.y, b.x]);
+          cls(b.m, { w: b.face < 0, still: b.s !== 'hop' || !dt, hop: b.s === 'hop' && !!dt, graze: b.s === 'graze' });
+        }
       } });
     }
 
