@@ -700,7 +700,7 @@
 
   const eggArt = []; // one picture of each easter-egg animal, for the end of the About page
   // ---- easter eggs (unannounced): a wombat on Foots Beach, hooded plovers on beaches known for breeding, penguins, wallabies, black swans (and more below),
-  // pelicans, Cape Barren geese and eastern barred bandicoots on Churchill Island. Each group shows at zoom 16+ when in view; not clickable,
+  // pelicans, Cape Barren geese and eastern barred bandicoots on Churchill Island. Each group shows at zoom 13+ when in view; not clickable,
   // hidden from screen readers, still with reduced motion. One animation loop runs only while a group is shown.
   {
     const M = 111320, rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1612,8 +1612,8 @@
         }
 
         // Lights you can see from afar at night: in dark mode these show from zoom 12 (like the flare seen from
-        // Cowes), otherwise only close up like the rest.
-        const farAtNight = () => isDark() ? 12 : 16;
+        // Cowes), otherwise from zoom 13 like the rest.
+        const farAtNight = () => isDark() ? 12 : 13;
 
         // An LPG tanker at the Esso Long Island Point jetty, Hastings: moored loading a while, then out down the
         // channel until it fades into the distance; later a tanker comes back in and berths.
@@ -1626,7 +1626,7 @@
             '<path d="M1 13.2Q20 12.3 40 13.2" stroke="#fff" stroke-width=".6" fill="none" opacity=".7"/>';
           const m = mk('tanker', [40, 14], [20, 12], TANKER);
           let d = 0, s = 'moored', t = rnd(30, 90), sp = 0;
-          groups.push({ box: P.box.pad(0.2), minZoom: () => 14, ms: [m], step(dt) {
+          groups.push({ box: P.box.pad(0.2), ms: [m], step(dt) {
             t -= dt;
             if (t <= 0 && dt) { if (s === 'moored') s = 'out'; else if (s === 'away') { s = 'in'; d = P.len; sp = 4; } }
             if (s === 'out') { sp = Math.min(5, sp + 0.15 * dt); d += sp * dt; if (d >= P.len) { d = P.len; s = 'away'; t = rnd(40, 90); sp = 0; } }
@@ -1749,7 +1749,7 @@
       document.documentElement.classList.toggle('night', isDark()); // dark mode: lights glow and show from further out
       const z = map.getZoom(), view = map.getBounds();
       for (const g of groups) {
-        const want = z >= (g.minZoom ? g.minZoom() : 16) && view.intersects(g.box);
+        const want = z >= (g.minZoom ? g.minZoom() : 13) && view.intersects(g.box);
         if (want && !g.shown) { g.ms.forEach(m => m.addTo(map)); g.shown = true; g.step(0); }
         else if (!want && g.shown) { g.ms.forEach(m => m.remove()); g.shown = false; }
       }
