@@ -1839,7 +1839,7 @@
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
   // WHATSNEW is shown once, in the "Updated" note, to people who had an older version. Leave it '' for no note.
-  const VERSION = '0.16.15', RELEASED = '2027-01-02';
+  const VERSION = '0.16.16', RELEASED = '2027-01-02';
   const WHATSNEW = '';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
