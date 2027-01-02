@@ -665,13 +665,26 @@ textarea.textin { resize: vertical; min-height: 6em; }
 .walker.gone svg, .dogfree.gone svg, .dogleash.gone svg { opacity: 0; }
 .walker:not(.still) svg, .dogleash:not(.still) svg { animation: rock .5s ease-in-out infinite alternate; }
 .dogfree:not(.still) svg { animation: rock .22s ease-in-out infinite alternate; }
-/* desalination plant tunnels: water flows in along the intake and brine out along the outlet */
-.desal { stroke: #3b9bd0; animation: desalin 2.2s linear infinite; }
-.desal.out { stroke: #7fb4c9; animation-name: desalout; }
-@keyframes desalin { to { stroke-dashoffset: 18; } }
-@keyframes desalout { to { stroke-dashoffset: -18; } }
+/* desalination plant: pipes with water moving along them (in along the intake, brine out along the outlet), spinning pump, status light */
+.desalcase { stroke: #56646c; }
+.desalbore { stroke: #aebfc8; }
+.desalbore.out { stroke: #b9ae8e; }
+.desal.in { stroke: #e8f6ff; animation: desalin 1.4s linear infinite; }
+.desal.out { stroke: #fff4cf; animation: desalout 1.4s linear infinite; }
+@keyframes desalin { to { stroke-dashoffset: 20; } }
+@keyframes desalout { to { stroke-dashoffset: -20; } }
 .desalhead svg, .desalplant svg { overflow: visible; }
-.night .desal { stroke: #7cc4ea; }
+.dspipe { animation: dsflow .9s linear infinite; }
+@keyframes dsflow { to { stroke-dashoffset: -12; } }
+.dsspin { animation: dsspin 1.2s linear infinite; }
+@keyframes dsspin { to { transform: rotate(360deg); } }
+.dsblink { animation: dsblink 1.6s steps(1) infinite; }
+@keyframes dsblink { 50% { opacity: .2; } }
+.dsbub { animation: dsbub 1.8s ease-in infinite; }
+@keyframes dsbub { from { transform: translateY(4px); opacity: 1; } to { transform: translateY(-5px); opacity: 0; } }
+.dsin { animation: dsin 1s linear infinite; }
+@keyframes dsin { from { transform: translateX(-3px); opacity: 0; } 50% { opacity: 1; } to { transform: translateX(3px); opacity: 0; } }
+.night .desalcase { stroke: #9aaab3; }
 /* mangroves: the tide shows mud and roots at low water, water round the trunks at high */
 .critter.mangrove .mud, .critter.mangrove .roots, .critter.mangrove .wat { opacity: 0; transition: opacity 1.5s; }
 .critter.mangrove.tlo .mud, .critter.mangrove.tlo .roots { opacity: 1; }
@@ -684,4 +697,4 @@ textarea.textin { resize: vertical; min-height: 6em; }
 .dirtbike .dust { opacity: 0; }
 .dirtbike.turning .dust { opacity: .8; animation: wake .3s ease-in-out infinite alternate; }
 .dirtbike:not(.still):not(.air) .dust { opacity: .5; }
-@media (prefers-reduced-motion: reduce) { .critter *, .desal { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .critter *, .desal, .dspipe, .dsspin, .dsblink, .dsbub, .dsin { animation: none !important; } }

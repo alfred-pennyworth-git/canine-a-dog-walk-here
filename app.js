@@ -2102,15 +2102,33 @@
           const START = [-38.59043, 145.52275], k = kOf(START[0]);
           const end = (deg, len) => [START[0] + len * Math.cos(deg * Math.PI / 180) / M, START[1] + len * Math.sin(deg * Math.PI / 180) / (M * k)];
           const A = end(227, 1200), B = end(244, 1500);
-          const line = (to, cl) => L.polyline([START, to], { interactive: false, className: 'desal ' + cl, weight: 3, opacity: .9, dashArray: '2 7', lineCap: 'round' });
-          const tag = (txt, w) => '<text x="2" y="10" font-size="9.5" font-weight="700" fill="#0d4f78" stroke="#fff" stroke-width="1.6" paint-order="stroke" font-family="sans-serif">' + txt + '</text>';
-          const head = (p, txt, inflow) => mkMarker('desalhead', [110, 30], [8, 22], tag(txt) +
-            '<circle cx="8" cy="22" r="3.2" fill="#2b7fb0" stroke="#fff" stroke-width=".8"/>' + (inflow ? '<path d="M4.4 22H11.6M6 19.6V24.4M10 19.6V24.4" stroke="#fff" stroke-width=".6"/>' :
-              '<path d="M8 18.8V15M5.2 19.8L2.6 17M10.8 19.8L13.4 17" stroke="#2b7fb0" stroke-width="1" stroke-linecap="round"/>')).setLatLng(p);
+          // each tunnel is drawn as a pipe: steel casing, a lighter bore, and a stream of water (in) or brine (out) moving along it
+          const pipe = (to, cl) => [
+            L.polyline([START, to], { interactive: false, className: 'desalcase', weight: 8, opacity: .92, lineCap: 'round' }),
+            L.polyline([START, to], { interactive: false, className: 'desalbore ' + cl, weight: 4.5, opacity: 1, lineCap: 'round' }),
+            L.polyline([START, to], { interactive: false, className: 'desal ' + cl, weight: 2.4, opacity: 1, dashArray: '1 9', lineCap: 'round' })];
+          const LBL = txt => '<text x="14" y="11" font-size="9.5" font-weight="700" fill="#0d4f78" stroke="#fff" stroke-width="1.6" paint-order="stroke" font-family="sans-serif">' + txt + '</text>';
+          // intake head: a screened cylinder on the seabed with water streaming in; outlet head: a diffuser with brine jets and bubbles
+          const head = (p, txt, inflow) => mkMarker('desalhead', [110, 34], [8, 26], LBL(txt) +
+            (inflow ? '<rect x="1" y="21" width="14" height="10" rx="3" fill="#8a9aa3" stroke="#4d5b63" stroke-width="1"/><path d="M4 22V30M7 22V30M10 22V30M13 22V30" stroke="#4d5b63" stroke-width=".7"/>' +
+              '<g class="dsin"><path d="M-3 26H1M-5 23.5H-1M-5 28.5H-1" stroke="#7cc4ea" stroke-width="1.2" stroke-linecap="round"/></g>' :
+              '<rect x="2" y="24" width="12" height="7" rx="2" fill="#8a9aa3" stroke="#4d5b63" stroke-width="1"/><path d="M4 24V20M8 24V18M12 24V20" stroke="#4d5b63" stroke-width="1.6" stroke-linecap="round"/>' +
+              '<g class="dsbub"><circle cx="4" cy="16" r="1.1" fill="#e9dcb0"/><circle cx="8" cy="13" r="1.4" fill="#e9dcb0"/><circle cx="12" cy="16" r="1.1" fill="#e9dcb0"/></g>')).setLatLng(p);
           const intake = head(A, 'intake 1.2 km', true), outlet = head(B, 'outlet 1.5 km', false);
-          const plant = mkMarker('desalplant', [130, 20], [65, 17], '<text x="65" y="10" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0d4f78" stroke="#fff" stroke-width=".9" paint-order="stroke" font-family="sans-serif">desalination plant</text>' +
-            '<path d="M59 16.4q6-2 12 0" stroke="#2b7fb0" stroke-width="1" fill="none"/>').setLatLng([-38.5885, 145.5247]);
-          groups.push({ box: L.latLngBounds([START, A, B, [-38.5866, 145.5273]]).pad(0.3), ms: [line(A, 'in'), line(B, 'out'), intake, outlet, plant], step() {} });
+          // the plant: reverse osmosis hall with its green roof, pressure-vessel racks, pump house, storage tanks, pipes with moving water, a status light
+          const plant = mkMarker('desalplant', [150, 66], [75, 58],
+            '<text x="75" y="10" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0d4f78" stroke="#fff" stroke-width="1.6" paint-order="stroke" font-family="sans-serif">desalination plant</text>' +
+            '<ellipse cx="75" cy="60" rx="66" ry="4" fill="#000" opacity=".18"/>' +
+            '<rect x="10" y="34" width="70" height="22" rx="2" fill="#d9dee2" stroke="#7b868d" stroke-width="1"/><path d="M8 35Q45 24 82 35V38H8Z" fill="#5f9a4a"/><path d="M8 35Q45 24 82 35" stroke="#3f7a32" stroke-width="1" fill="none"/>' +
+            '<g fill="#8fa4b0"><rect x="16" y="42" width="8" height="12" rx="1"/><rect x="28" y="42" width="8" height="12" rx="1"/><rect x="40" y="42" width="8" height="12" rx="1"/><rect x="52" y="42" width="8" height="12" rx="1"/><rect x="64" y="42" width="8" height="12" rx="1"/></g>' +
+            '<rect x="86" y="38" width="20" height="18" rx="2" fill="#c3cbd1" stroke="#7b868d" stroke-width="1"/><rect x="90" y="34" width="5" height="6" fill="#7b868d"/>' +
+            '<g class="dsspin" style="transform-origin:96px 47px"><circle cx="96" cy="47" r="5.5" fill="#eef1f3" stroke="#7b868d" stroke-width=".8"/><path d="M96 42.5V51.5M91.5 47H100.5" stroke="#4d5b63" stroke-width="1.2"/></g>' +
+            '<g stroke="#7b868d" stroke-width="1"><ellipse cx="122" cy="46" rx="11" ry="3" fill="#dfe5e9"/><rect x="111" y="46" width="22" height="10" fill="#dfe5e9" stroke="none"/><path d="M111 46V56M133 46V56"/><ellipse cx="122" cy="56" rx="11" ry="3" fill="#cfd6db"/>' +
+              '<ellipse cx="143" cy="50" rx="6" ry="2" fill="#dfe5e9"/><rect x="137" y="50" width="12" height="6" fill="#dfe5e9" stroke="none"/><path d="M137 50V56M149 50V56"/><ellipse cx="143" cy="56" rx="6" ry="2" fill="#cfd6db"/></g>' +
+            '<path class="dspipe" d="M80 50H86M106 50H111M133 53H137" stroke="#3b9bd0" stroke-width="2.4" fill="none" stroke-dasharray="3 3"/>' +
+            '<path class="dspipe" d="M10 58H4V64H75" stroke="#3b9bd0" stroke-width="2" fill="none" stroke-dasharray="3 3"/>' +
+            '<circle class="dsblink" cx="104" cy="41" r="1.8" fill="#3cff6a"/>').setLatLng([-38.5885, 145.5247]);
+          groups.push({ box: L.latLngBounds([START, A, B, [-38.5866, 145.5273]]).pad(0.3), ms: [...pipe(A, 'in'), ...pipe(B, 'out'), intake, outlet, plant], step() {} });
         }
 
         // Grey mangroves (OSM mangrove wetlands around Western Port) that follow the real tide at Corinella: at low tide
