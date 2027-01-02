@@ -1666,6 +1666,30 @@
           groups.push({ box: L.latLngBounds([[-38.5660, 145.3560], [-38.5641, 145.3578]]), span: farAtNight, ms: [m], step(dt) { cls(m, { still: !dt }); } });
         }
 
+        // Lights on the Phillip Island bridge (San Remo to Newhaven): on from sunset to sunrise, but kept off from
+        // 19 April to 10 May, when short-tailed shearwater chicks leave on their migration and bright lights can
+        // bring them down (Phillip Island Nature Parks' "Turn off for take off"; the real bridge lights go off on the
+        // key nights in that window, picked by the winds).
+        {
+          const P = P2([[-38.51691, 145.36157], [-38.51859, 145.36442], [-38.52011, 145.367], [-38.52024, 145.36721], [-38.52039, 145.36748]]);
+          const LAMP = '<circle class="lg" cx="5.8" cy="3.8" r="3.4" fill="#ffd97a"/><path d="M3 17V4.5" stroke="#8d969b" stroke-width="1"/>' +
+            '<path d="M3 4.6Q3.2 2.8 5.6 2.8" stroke="#8d969b" stroke-width=".9" fill="none"/><ellipse class="lh" cx="5.8" cy="3.2" rx="1.5" ry=".8" fill="#b9c0c4"/>';
+          const n = Math.max(1, Math.floor(P.len / 55)), lamps = [];
+          for (let i = 0; i <= n; i++) { const m = mk('bridgelamp', [8, 18], [3, 17], LAMP); m.setLatLng(P.at(i * P.len / n, 8).ll); lamps.push(m); }
+          const monthDay = () => {
+            const p = Object.fromEntries(new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Melbourne', month: 'numeric', day: 'numeric' })
+              .formatToParts(new Date(Date.now())).map(x => [x.type, x.value]));
+            return +p.month * 100 + +p.day;
+          };
+          const lit = () => { const d = monthDay(); return isNight() && !(d >= 419 && d <= 510); };
+          let on = lit(), check = 0;
+          groups.push({ box: P.box.pad(0.2), span: farAtNight, ms: lamps, step(dt) {
+            check -= dt;
+            if (check <= 0 || !dt) { on = lit(); check = 30; }
+            lamps.forEach(m => cls(m, { lit: on, still: true }));
+          } });
+        }
+
         // Rhyll's freshwater ponds and wetland (by Trophy Trout Lake), where pobblebonks and eastern long-necked
         // turtles have been recorded (Atlas of Living Australia).
         // Pobblebonks (eastern banjo frogs): sitting on the wetland edge, throats pulsing as they call "bonk",

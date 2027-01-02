@@ -625,4 +625,10 @@ textarea.textin { resize: vertical; min-height: 6em; }
 .turtle .tn { transform-origin: 13.2px 7.6px; transition: transform .6s; }
 .turtle.bask .tn { transform: rotate(-12deg) translateY(-.6px); }
 .turtle:not(.still) .tl { animation: rock .5s ease-in-out infinite alternate; }
+.bridgelamp svg { overflow: visible; filter: drop-shadow(0 0 .8px rgba(0,0,0,.4)); }
+.bridgelamp .lg { opacity: 0; transition: opacity 1.5s; }
+.bridgelamp.lit .lg { opacity: .35; }
+.bridgelamp.lit .lh { fill: #fff3b0; }
+.night .leaflet-marker-pane .bridgelamp.lit svg { filter: drop-shadow(0 0 4px #ffd97a) drop-shadow(0 0 9px rgba(255,210,110,.5)); }
+.night .leaflet-marker-pane .bridgelamp.lit .lg { opacity: .55; }
 @media (prefers-reduced-motion: reduce) { .critter * { animation: none !important; } }
