@@ -542,4 +542,13 @@ textarea.textin { resize: vertical; min-height: 6em; }
 .shark.gone svg { opacity: 0; }
 .shark .fw { animation: wake .8s ease-in-out infinite alternate; }
 @keyframes wake { to { transform: translateX(-.8px); opacity: .5; } }
+.frenchman svg { filter: drop-shadow(0 0 1px rgba(255,255,255,.85)); }
+.frenchman .fl { transform-origin: 5.5px 14px; } .frenchman .fr { transform-origin: 6.5px 14px; }
+.frenchman:not(.still) .fl { animation: stride .5s ease-in-out infinite alternate; }
+.frenchman:not(.still) .fr { animation: stride .5s ease-in-out infinite alternate-reverse; }
+.frenchman .fa { transform-origin: 7.8px 8.6px; transition: transform .4s; }
+.frenchman.gesture .fa { animation: baguette .45s ease-in-out infinite alternate; }
+.frenchman.bite .fa { transform: rotate(-62deg) translate(-1px, -1.5px); }
+@keyframes stride { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+@keyframes baguette { from { transform: rotate(-10deg); } to { transform: rotate(-45deg); } }
 @media (prefers-reduced-motion: reduce) { .critter * { animation: none !important; } }

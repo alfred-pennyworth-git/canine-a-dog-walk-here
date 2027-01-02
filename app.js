@@ -1090,7 +1090,7 @@
       } });
     }
 
-    // ---- more easter eggs: motorcycles, whales, seals, an echidna, koalas, crayfish, sharks, purple swamphens
+    // ---- more easter eggs: motorcycles, whales, seals, an echidna, koalas, crayfish, sharks, a Frenchman, purple swamphens
     const pip = (ring, y, x) => {
       let r = false;
       for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -1356,6 +1356,43 @@
             b.m.setLatLng([C[0] + b.n / M, C[1] + b.e / (M * k)]);
             cls(b.m, { w: Math.cos(b.h) < 0, gone: b.s === 'under', still: !dt });
           }
+        } });
+      }
+
+      // A Frenchman at Tankerton, French Island: striped shirt, red scarf, beret, baguette. He strolls about,
+      // stops, waves the baguette to make a point, and now and then takes a bite.
+      {
+        const HOME = [-38.3846, 145.2898], k = Math.cos(HOME[0] * Math.PI / 180);
+        const FRENCH = '<ellipse cx="6" cy="21.2" rx="3.5" ry=".8" fill="#000" opacity=".22"/>' +
+          '<g class="fl"><path d="M5.2 14L4.6 20.6H6.2" stroke="#1b1b1b" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>' +
+          '<g class="fr"><path d="M6.8 14L7.4 20.6H9" stroke="#1b1b1b" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>' +
+          '<path d="M4.4 8.6L3.4 12.4" stroke="#f1c9a5" stroke-width="1.1" stroke-linecap="round"/>' +
+          '<rect x="3.6" y="7.5" width="5" height="7" rx="1.2" fill="#fff"/><path d="M3.6 8.8H8.6M3.6 10.4H8.6M3.6 12H8.6M3.6 13.6H8.6" stroke="#1f4fa8" stroke-width=".8"/>' +
+          '<path d="M3.6 14H8.6" stroke="#1b1b1b" stroke-width="1"/>' +
+          '<path d="M4.3 7.2H8.1L7.5 8.3H4.9Z" fill="#d2232a"/><path d="M7.6 7.8L9 9.8L8.2 10.1L7.1 8.3Z" fill="#d2232a"/>' +
+          '<circle cx="6.2" cy="5" r="2.1" fill="#f1c9a5"/><circle cx="8.25" cy="5.2" r=".5" fill="#e3ab86"/><circle cx="7.3" cy="4.5" r=".28" fill="#111"/>' +
+          '<path d="M6.9 6.2C7.5 6.7 8.3 6.7 8.9 6.1" stroke="#3a2a1f" stroke-width=".6" fill="none" stroke-linecap="round"/>' +
+          '<path d="M3.7 3.7C4 2.2 6 1.5 7.9 2C9 2.3 9.2 3.2 8.7 3.7Z" fill="#111"/><path d="M6.2 1.8L6.4 1" stroke="#111" stroke-width=".55" stroke-linecap="round"/>' +
+          '<g class="fa"><path d="M7.8 8.6L9.2 11.6" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/><path d="M8.2 9.4L8.9 10.9" stroke="#1f4fa8" stroke-width=".6"/>' +
+          '<path d="M8 14.2L12.2 6.6" stroke="#d9a35a" stroke-width="1.6" stroke-linecap="round"/><path d="M9.3 11.4L10 11.9M10.2 9.8L10.9 10.3M11.1 8.2L11.8 8.7" stroke="#b57b35" stroke-width=".45"/>' +
+          '<circle cx="9.3" cy="11.8" r=".75" fill="#f1c9a5"/></g>';
+        const m = mk('frenchman', [12, 22], [6, 21], FRENCH);
+        let y = HOME[0], x = HOME[1], vy = 0, vx = 0, s = 'pause', t = rnd(1, 3), face = 1;
+        groups.push({ box: L.latLngBounds([[HOME[0] - 2e-4, HOME[1] - 2e-4], [HOME[0] + 2e-4, HOME[1] + 2e-4]]), ms: [m], step(dt) {
+          t -= dt;
+          if (t <= 0 && dt) {
+            const r = Math.random();
+            if (s === 'stroll') { s = r < 0.45 ? 'gesture' : r < 0.7 ? 'bite' : 'pause'; t = s === 'bite' ? 1.4 : rnd(1.5, 3.5); }
+            else if (r < 0.7) {
+              const away = Math.hypot((y - HOME[0]) * M, (x - HOME[1]) * M * k);
+              const a = away > 15 ? Math.atan2((HOME[0] - y) * M, (HOME[1] - x) * M * k) + rnd(-0.5, 0.5) : rnd(0, Math.PI * 2), d = rnd(4, 10);
+              s = 'stroll'; t = d / 1.2; vy = d * Math.sin(a) / M / t; vx = d * Math.cos(a) / (M * k) / t; face = Math.cos(a) < 0 ? -1 : 1;
+            }
+            else { s = r < 0.85 ? 'gesture' : 'pause'; t = rnd(1.5, 3); }
+          }
+          if (s === 'stroll') { y += vy * dt; x += vx * dt; }
+          m.setLatLng([y, x]);
+          cls(m, { w: face < 0, still: s !== 'stroll' || !dt, gesture: s === 'gesture' && !!dt, bite: s === 'bite' });
         } });
       }
 
