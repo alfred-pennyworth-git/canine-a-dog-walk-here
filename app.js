@@ -677,7 +677,8 @@
   }
   map.on('zoomend', () => { pinGroups(); chips(); tick(); });
 
-  // ---- easter eggs (unannounced): a wombat on Foots Beach, hooded plovers on beaches known for breeding, penguins, wallabies, black swans,
+  const eggArt = []; // one picture of each easter-egg animal, for the end of the About page
+  // ---- easter eggs (unannounced): a wombat on Foots Beach, hooded plovers on beaches known for breeding, penguins, wallabies, black swans (and more below),
   // pelicans, Cape Barren geese and eastern barred bandicoots on Churchill Island. Each group shows at zoom 16+ when in view; not clickable,
   // hidden from screen readers, still with reduced motion. One animation loop runs only while a group is shown.
   {
@@ -713,7 +714,13 @@
         return { ll: L.latLng(a.lat + (b.lat - a.lat) * f + off * ex / n / M, a.lng + (b.lng - a.lng) * f - off * ny / n / (M * k)), east: ex / n };
       } };
     };
-    const mk = (cls, size, anchor, html) => L.marker([0, 0], { interactive: false, keyboard: false, zIndexOffset: -100,
+    const mk = (cls, size, anchor, html) => {
+      const kind = cls.split(' ')[0];
+      if (!['gum', 'swimmer', 'sealswim'].includes(kind) && !eggArt.some(e => e.kind === kind))
+        eggArt.push({ kind, w: size[0], h: size[1], svg: `<svg viewBox="0 0 ${size[0]} ${size[1]}" aria-hidden="true" focusable="false">${html}</svg>` });
+      return mkMarker(cls, size, anchor, html);
+    };
+    const mkMarker = (cls, size, anchor, html) => L.marker([0, 0], { interactive: false, keyboard: false, zIndexOffset: -100,
       icon: L.divIcon({ className: 'critter ' + cls, iconSize: size, iconAnchor: anchor, html: `<svg viewBox="0 0 ${size[0]} ${size[1]}" aria-hidden="true" focusable="false">${html}</svg>` }) });
     const cls = (m, c) => { const el = m.getElement(); if (el) for (const k in c) el.classList.toggle(k, c[k]); };
     const groups = [];
@@ -995,7 +1002,8 @@
       });
       const hop = (b, ang, dist) => {
         const y = b.y + dist * Math.sin(ang) / M, x = b.x + dist * Math.cos(ang) / (M * k);
-        b.s = 'hop'; b.t = dist / 6; b.vy = (y - b.y) / b.t; b.vx = (x - b.x) / b.t; b.face = Math.cos(ang) < 0 ? -1 : 1;
+        b.s = 'hop'; b.t = Math.max(0.34, Math.round(dist / 9 / 0.34) * 0.34); // a whole number of bounds
+        b.vy = (y - b.y) / b.t; b.vx = (x - b.x) / b.t; b.face = Math.cos(ang) < 0 ? -1 : 1;
       };
       let scare = rnd(40, 90), fleeAng = 0;
       groups.push({ box: L.latLngBounds(mobs.map(b => [b.hy, b.hx])).pad(0.3), ms: mobs.map(b => b.m), step(dt) {
@@ -1008,13 +1016,20 @@
           b.t -= dt;
           if (b.t <= 0 && dt) {
             const away = Math.hypot((b.y - b.hy) * M, (b.x - b.hx) * M * k);
-            if (b.s === 'alarm') hop(b, fleeAng + rnd(-0.4, 0.4), rnd(10, 18));
+            if (b.s === 'alarm') hop(b, fleeAng + rnd(-0.4, 0.4), rnd(15, 30));
             else if (b.s !== 'graze') { b.s = 'graze'; b.t = rnd(4, 12); }
             else if (Math.random() < 0.55) { b.s = 'sit'; b.t = rnd(2, 5); }
-            else hop(b, away > 30 ? Math.atan2((b.hy - b.y) * M, (b.hx - b.x) * M * k) : rnd(0, Math.PI * 2), rnd(3, 10));
+            else hop(b, away > 30 ? Math.atan2((b.hy - b.y) * M, (b.hx - b.x) * M * k) : rnd(0, Math.PI * 2), rnd(5, 14));
           }
-          if (b.s === 'hop') { b.y += b.vy * dt; b.x += b.vx * dt; }
+          let lift = 0;
+          if (b.s === 'hop') { // each bound carries it forward: fastest at the top of the jump, slowest on landing
+            b.ph = (b.ph || 0) + dt / 0.34;
+            const f = 2 * Math.sin(Math.PI * b.ph) ** 2;
+            b.y += b.vy * dt * f; b.x += b.vx * dt * f; lift = 4 * Math.abs(Math.sin(Math.PI * b.ph));
+          } else b.ph = 0;
           b.m.setLatLng([b.y, b.x]);
+          const wa = b.m.getElement()?.querySelector('.wa');
+          if (wa) wa.style.transform = lift ? `translateY(${(-lift).toFixed(2)}px)` : '';
           cls(b.m, { w: b.face < 0, still: b.s !== 'hop' || !dt, hop: b.s === 'hop' && !!dt, graze: b.s === 'graze' });
         }
       } });
@@ -1073,6 +1088,251 @@
           cls(b.m, { w: b.face < 0, still: !dt, upend: b.s === 'upend', preen: b.s === 'preen' });
         });
       } });
+    }
+
+    // ---- more easter eggs: motorcycles, whales, seals, an echidna, koalas, purple swamphens
+    const pip = (ring, y, x) => {
+      let r = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [yi, xi] = ring[i], [yj, xj] = ring[j];
+        if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) r = !r;
+      }
+      return r;
+    };
+    {
+      const TRACK = [[-38.49727,145.23364],[-38.49725,145.23323],[-38.49728,145.23265],[-38.49735,145.23213],[-38.49745,145.23173],[-38.49758,145.23141],[-38.49772,145.23118],[-38.49793,145.23096],[-38.49815,145.23079],[-38.49837,145.2307],[-38.49862,145.23063],[-38.49887,145.23064],[-38.49919,145.23068],[-38.49948,145.23076],[-38.49994,145.23096],[-38.50391,145.23267],[-38.50585,145.2335],[-38.50628,145.2337],[-38.50652,145.23379],[-38.5068,145.23386],[-38.5071,145.23388],[-38.50737,145.23386],[-38.50772,145.23373],[-38.50801,145.23352],[-38.5082,145.2333],[-38.5084,145.23299],[-38.50905,145.23164],[-38.50926,145.23132],[-38.5094,145.23119],[-38.50958,145.23108],[-38.50976,145.23103],[-38.50993,145.23103],[-38.51011,145.23108],[-38.51025,145.23116],[-38.51042,145.2313],[-38.51055,145.23149],[-38.51064,145.2317],[-38.51068,145.23197],[-38.51066,145.2322],[-38.51061,145.23247],[-38.51054,145.2327],[-38.51036,145.23299],[-38.51005,145.23339],[-38.50851,145.23512],[-38.50825,145.23534],[-38.50803,145.23549],[-38.50772,145.23565],[-38.50738,145.23575],[-38.5071,145.23576],[-38.50676,145.23573],[-38.50647,145.23569],[-38.50557,145.23546],[-38.50477,145.23529],[-38.50467,145.23533],[-38.50458,145.23543],[-38.50455,145.2356],[-38.50458,145.23577],[-38.50469,145.23595],[-38.5052,145.23635],[-38.50537,145.23648],[-38.50555,145.23659],[-38.50607,145.23681],[-38.5062,145.23689],[-38.50635,145.23706],[-38.50646,145.23729],[-38.50647,145.2375],[-38.5064,145.23783],[-38.50623,145.23803],[-38.50606,145.23812],[-38.50584,145.23815],[-38.5054,145.23817],[-38.5048,145.23815],[-38.50447,145.2381],[-38.50425,145.23802],[-38.50398,145.23791],[-38.50301,145.23735],[-38.50275,145.23723],[-38.50247,145.23717],[-38.50226,145.23716],[-38.50202,145.2372],[-38.50179,145.2373],[-38.50133,145.23755],[-38.50054,145.23795],[-38.50027,145.23802],[-38.49997,145.23804],[-38.49982,145.23803],[-38.49965,145.23797],[-38.49948,145.23787],[-38.4993,145.2377],[-38.49914,145.23748],[-38.49903,145.23724],[-38.49896,145.23695],[-38.49893,145.23673],[-38.49894,145.23638],[-38.49898,145.23606],[-38.49908,145.2355],[-38.49917,145.23503],[-38.49917,145.23486],[-38.49914,145.23472],[-38.49905,145.23463],[-38.49894,145.2346],[-38.49882,145.23462],[-38.49851,145.23486],[-38.49829,145.23498],[-38.49813,145.23502],[-38.49798,145.23502],[-38.49787,145.23499],[-38.49775,145.23494],[-38.49765,145.23485],[-38.49755,145.23475],[-38.49743,145.23455],[-38.49737,145.23437],[-38.4973,145.23412],[-38.49728,145.23386],[-38.49727,145.23364]];
+      const ROAD = [[-38.49497,145.28174],[-38.50281,145.28174],[-38.50287,145.28172],[-38.50294,145.28167],[-38.50303,145.2815],[-38.50308,145.28145],[-38.50319,145.28137],[-38.50373,145.28093],[-38.5042,145.28054],[-38.50494,145.27993],[-38.50534,145.2796]], ROADJ = 889;
+      const ROCKS = [[[-38.51889,145.11357],[-38.51886,145.11332],[-38.51865,145.11326],[-38.51851,145.11335],[-38.51838,145.11358],[-38.51831,145.11381],[-38.51829,145.11404],[-38.51824,145.11428],[-38.51824,145.11446],[-38.51811,145.1147],[-38.51812,145.11495],[-38.51822,145.11512],[-38.51841,145.1151],[-38.51854,145.1149],[-38.51868,145.1147],[-38.51879,145.11443],[-38.51889,145.11428],[-38.51892,145.11399],[-38.51896,145.11379],[-38.51889,145.11357]],[[-38.51929,145.10996],[-38.51914,145.1098],[-38.51886,145.10968],[-38.51856,145.10973],[-38.51838,145.10997],[-38.51835,145.11026],[-38.51815,145.11056],[-38.51814,145.11095],[-38.51823,145.1113],[-38.51837,145.11172],[-38.51843,145.11187],[-38.51845,145.112],[-38.51837,145.11219],[-38.51839,145.11232],[-38.51846,145.11235],[-38.51852,145.11227],[-38.51859,145.11207],[-38.51875,145.11194],[-38.51904,145.11174],[-38.51913,145.1116],[-38.51923,145.11126],[-38.51929,145.11116],[-38.51939,145.11109],[-38.5195,145.11088],[-38.51938,145.11057],[-38.51929,145.10996]]];
+
+      // Motorcycles on the Grand Prix Circuit, anticlockwise like the real races: about 320 km/h on Gardner Straight,
+      // braking hard into the corners (corner speed from how tight each one is), moving about on their lines.
+      {
+        const P = path(TRACK.map(c => L.latLng(c[0], c[1]))), N = Math.ceil(P.len / 10), v = new Float32Array(N);
+        const wrap = d => ((d % P.len) + P.len) % P.len;
+        const hd = d => { const a = P.at(wrap(d)).ll, b = P.at(wrap(d + 5)).ll; return Math.atan2(b.lat - a.lat, (b.lng - a.lng) * Math.cos(a.lat * Math.PI / 180)); };
+        for (let i = 0; i < N; i++) {
+          let t = hd(i * 10 + 15) - hd(i * 10 - 20);
+          t = Math.atan2(Math.sin(t), Math.cos(t));
+          v[i] = Math.min(88, Math.sqrt(14 / Math.max(Math.abs(t) / 35, 1e-4))); // 88 m/s top speed, about 1.4 g in corners
+        }
+        for (let pass = 0; pass < 2; pass++) {
+          for (let i = N - 1; i >= 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[(i + 1) % N] ** 2 + 2 * 12 * 10)); // braking
+          for (let i = 0; i < N; i++) v[i] = Math.min(v[i], Math.sqrt(v[(i - 1 + N) % N] ** 2 + 2 * 7 * 10)); // accelerating
+        }
+        const BIKE = c => '<g class="bk"><circle cx="5" cy="11" r="2.8" fill="#1a1a1a"/><circle cx="17" cy="11" r="2.8" fill="#1a1a1a"/><circle cx="5" cy="11" r="1.1" fill="#999"/><circle cx="17" cy="11" r="1.1" fill="#999"/>' +
+          `<path d="M4 9.5L9 6.5L16 6L19.5 8.5L17 10.5L8 10.5Z" fill="${c}"/><path d="M16 6L19 5.2L19.8 7.5Z" fill="#cfe3ef" opacity=".8"/>` +
+          '<path d="M8.5 6.8C9.5 4.5 12 3.6 14.5 4.4L13.5 6.5Z" fill="#2b2b2b"/><path d="M11 7.5L13 10" stroke="#2b2b2b" stroke-width="1.3" stroke-linecap="round"/>' +
+          `<circle cx="15" cy="3.8" r="1.9" fill="${c}"/><path d="M15.6 3.2L16.9 3.6L16.7 4.6L15.4 4.3Z" fill="#333"/></g>`;
+        const bikes = ['#d7263d', '#1b6ca8', '#f4b400', '#2a9d4b', '#222', '#ff6f00'].map((c, i) =>
+          ({ m: mk('moto', [22, 14], [11, 13], BIKE(c)), d: i * 30, f: rnd(0.95, 1.03), off: rnd(-3, 3), to: 0, tt: rnd(1, 4), sp: 40 }));
+        groups.push({ box: P.box, ms: bikes.map(b => b.m), step(dt) {
+          for (const b of bikes) {
+            const want = v[Math.floor(wrap(b.d) / 10) % N] * b.f;
+            b.sp += clamp(want - b.sp, -12 * dt, 7 * dt);
+            b.d = wrap(b.d + b.sp * dt);
+            b.tt -= dt;
+            if (b.tt <= 0) { b.tt = rnd(1, 4); b.to = rnd(-4, 4); }
+            b.off += clamp(b.to - b.off, -2 * dt, 2 * dt);
+            const p = P.at(b.d, b.off);
+            b.m.setLatLng(p.ll);
+            cls(b.m, { w: p.east < 0, still: !dt });
+          }
+        } });
+      }
+
+      // A pod of humpback whales travelling along the coast off Surf Beach: rolling at the surface, blowing,
+      // lifting their flukes to dive and staying down a while, and now and then a breach.
+      const surf = lineOf('p19');
+      if (surf) {
+        const P = path(surf.map(p => L.latLng(p.lat - 0.0045, p.lng))); // about 500 m out to sea
+        const WHALE = '<g class="wb"><path d="M2 10C6 6.5 14 5 22 6.2C25 6.6 27.5 7.8 29 9.5L30.5 8.2L31.2 10Z" fill="#2f3b45"/><path d="M13 5.9L15.5 3.8L16.6 6Z" fill="#2f3b45"/></g>' +
+          '<g class="ws"><path d="M23.2 6.4C22.2 4.6 22.8 2.4 24.3 .2C25.8 2.4 26.4 4.6 25.4 6.4Z" fill="#fff" opacity=".9"/></g>' +
+          '<g class="wf"><path d="M16 10.5L16.4 5.8C14.6 4 12.3 3.2 10.3 3.6C12.3 4.4 14.4 5.2 15.4 6.6ZM16.6 5.8C18.4 4 20.7 3.2 22.7 3.6C20.7 4.4 18.6 5.2 17.6 6.6L17 10.5Z" fill="#2f3b45"/></g>' +
+          '<g class="wh"><path d="M8 11C10 6 14 1.5 19 .5C20.5 .2 21.6 .8 21.2 2C19 5 16 8 14 11Z" fill="#2f3b45"/><path d="M19.8 1.2C20.2 3 18.5 6 16.5 8.5" stroke="#cfd8dc" stroke-width=".8" fill="none"/></g>' +
+          '<path class="wsp" d="M5 10.8C7 7.5 10.5 8 11.5 10.5C12.5 7 17 6.5 18 10.5C19.5 8 22.5 8.5 24 10.8Z" fill="#fff"/>' +
+          '<path d="M0 11Q8 10 16 11T32 11" stroke="#fff" stroke-width=".7" fill="none" opacity=".75"/>';
+        let c = P.len * rnd(0.3, 0.7), cdir = Math.random() < 0.5 ? -1 : 1;
+        const pod = Array.from({ length: 3 }, () => ({ m: mk('whale', [32, 12], [16, 11], WHALE), e: rnd(-40, 40), n: rnd(-25, 25), s: 'swim', t: rnd(1, 5), blows: 0 }));
+        groups.push({ box: P.box.pad(0.2), ms: pod.map(b => b.m), step(dt) {
+          c += cdir * 2.5 * dt;
+          if (c < 0 || c > P.len) { cdir = -cdir; c = clamp(c, 0, P.len); }
+          for (const b of pod) {
+            b.t -= dt;
+            if (b.t <= 0 && dt) {
+              if (b.s === 'swim') {
+                if (Math.random() < 0.06) { b.s = 'breach'; b.t = 1.3; }
+                else if (b.blows < 3 && Math.random() < 0.75) { b.s = 'blow'; b.t = 1.6; b.blows++; }
+                else { b.s = 'fluke'; b.t = 2.2; }
+              }
+              else if (b.s === 'blow') { b.s = 'swim'; b.t = rnd(2, 5); }
+              else if (b.s === 'breach') { b.s = 'splash'; b.t = 1.2; }
+              else if (b.s === 'fluke' || b.s === 'splash') { b.s = 'under'; b.t = rnd(8, 25); }
+              else { b.s = 'swim'; b.t = rnd(2, 5); b.blows = 0; b.e = clamp(b.e + rnd(-20, 20), -50, 50); b.n = clamp(b.n + rnd(-10, 10), -30, 30); }
+            }
+            const p = P.at(c + b.e, b.n);
+            b.m.setLatLng(p.ll);
+            cls(b.m, { w: cdir * p.east < 0, swim: b.s === 'swim' || b.s === 'blow' || (!dt && b.s !== 'under'), blow: b.s === 'blow', fluke: b.s === 'fluke',
+              breach: b.s === 'breach', splash: b.s === 'splash' });
+          }
+        } });
+      }
+
+      // Australian fur seals at the Nobbies: some hauled out on the rock platforms (lying flat, sitting up to look
+      // round, barking, the odd shuffle) and some in the water (bobbing, diving, porpoising, resting flippers up).
+      {
+        const inRock = (y, x) => ROCKS.some(r => pip(r, y, x)), RB = L.latLngBounds(ROCKS.flat()), k = Math.cos(RB.getCenter().lat * Math.PI / 180);
+        const spot = () => { for (let n = 0; n < 80; n++) { const y = rnd(RB.getSouth(), RB.getNorth()), x = rnd(RB.getWest(), RB.getEast()); if (inRock(y, x)) return [y, x]; } return ROCKS[0][0]; };
+        const SEAL = '<ellipse cx="11" cy="9.4" rx="9" ry=".8" fill="#000" opacity=".2"/><g class="sb"><path d="M2 7.5L0 6.4L.4 8.9Z" fill="#4a3c32"/>' +
+          '<path d="M2 7.5C3 5.5 7 4.8 12 5C15.5 5.2 17.5 6 18.5 7.5L17 9C12 9.5 6 9.5 2 7.5Z" fill="#5d4d40"/><path d="M10 8.6L12.8 9.7L9 9.7Z" fill="#43362d"/>' +
+          '<g class="sh"><path d="M16 6.5C17.5 5 20 5 21.5 6.2L22.6 6.9L21 7.5C19.5 8 17.5 8 16.5 7.5Z" fill="#6b5a4b"/><circle cx="19.9" cy="6.1" r=".38" fill="#000"/></g></g>';
+        const SWIMSEAL = '<g class="sx"><path d="M3 6.5C4 4.5 8 4 11 4.5C12.5 4.8 13.5 5.6 14 6.5C10 7.2 6 7.2 3 6.5Z" fill="#4d3f35"/></g>' +
+          '<g class="sj"><path d="M4 6.2L2.5 2.8L5 5.8ZM6 6.2L6.6 2.6L7 6Z" fill="#43362d"/></g>' +
+          '<path class="sh2" d="M10.5 6.5C11 4.8 12.6 4 14 4.6L15.5 5.4L14.3 6.3C13 6.8 11.5 6.9 10.5 6.5Z" fill="#5d4d40"/>' +
+          '<path d="M0 7Q4 6.2 8 7T16 7" stroke="#fff" stroke-width=".6" fill="none" opacity=".75"/>';
+        const hauled = Array.from({ length: 6 }, () => { const [y, x] = spot(); return { m: mk('seal', [22, 10], [11, 9], SEAL), y, x, vy: 0, vx: 0, s: 'lie', t: rnd(1, 8), face: Math.random() < 0.5 ? 1 : -1 }; });
+        const wet = Array.from({ length: 4 }, () => ({ m: mk('sealswim', [16, 8], [8, 6], SWIMSEAL), y: RB.getSouth() - rnd(30, 90) / M, x: rnd(RB.getWest(), RB.getEast()),
+          s: 'bob', t: rnd(1, 6), face: Math.random() < 0.5 ? 1 : -1 }));
+        groups.push({ box: RB.pad(0.5), ms: hauled.concat(wet).map(b => b.m), step(dt) {
+          for (const b of hauled) {
+            b.t -= dt;
+            if (b.t <= 0 && dt) {
+              const r = Math.random();
+              if (b.s !== 'lie') { b.s = 'lie'; b.t = rnd(4, 15); }
+              else if (r < 0.4) { b.s = 'sit'; b.t = rnd(2, 5); }
+              else if (r < 0.65) { b.s = 'bark'; b.t = rnd(1, 2.5); }
+              else {
+                const y = b.y + rnd(-2, 2) / M, x = b.x + rnd(-2, 2) / (M * k);
+                if (inRock(y, x)) { b.s = 'shuffle'; b.t = 1.5; b.vy = (y - b.y) / b.t; b.vx = (x - b.x) / b.t; b.face = x < b.x ? -1 : 1; } else b.t = 2;
+              }
+            }
+            if (b.s === 'shuffle') { b.y += b.vy * dt; b.x += b.vx * dt; }
+            b.m.setLatLng([b.y, b.x]);
+            cls(b.m, { w: b.face < 0, still: b.s !== 'shuffle' || !dt, sit: b.s === 'sit', bark: b.s === 'bark' && !!dt });
+          }
+          for (const b of wet) {
+            b.t -= dt;
+            if (b.t <= 0 && dt) {
+              if (b.s !== 'bob') { b.s = 'bob'; b.t = rnd(2, 6); }
+              else { const r = Math.random(); b.s = r < 0.35 ? 'dive' : r < 0.7 ? 'porpoise' : 'jug'; b.t = b.s === 'jug' ? rnd(3, 7) : rnd(2, 4); if (b.s === 'porpoise' && Math.random() < 0.5) b.face = -b.face; }
+            }
+            if (b.s === 'porpoise') b.x += b.face * 5 * dt / (M * k);
+            if (b.s === 'dive') b.x += b.face * 1.5 * dt / (M * k);
+            if (Math.abs(b.x - RB.getCenter().lng) * M * k > 180) b.face = b.x > RB.getCenter().lng ? -1 : 1;
+            b.m.setLatLng([b.y, b.x]);
+            cls(b.m, { w: b.face < 0, still: !dt, gone: b.s === 'dive', porpoise: b.s === 'porpoise' && !!dt, jug: b.s === 'jug' });
+          }
+        } });
+      }
+
+      // An echidna on the verge of Rhyll - Newhaven Road where it meets Sunderland Bay Road: a slow rolling waddle,
+      // nose down snuffling for ants, and now and then it hunkers down into its spines.
+      {
+        const P = path(ROAD.map(c => L.latLng(c[0], c[1]))), lo = Math.max(0, ROADJ - 150), hi = Math.min(P.len, ROADJ + 150);
+        let spines = '';
+        for (let i = 0; i < 13; i++) { const a = Math.PI * (0.08 + 0.84 * i / 12), x = 9 - 6.8 * Math.cos(a), y = 8.4 - 5.6 * Math.sin(a); spines += `M${x.toFixed(1)} ${y.toFixed(1)}l${(-2.2 * Math.cos(a)).toFixed(1)} ${(-2.2 * Math.sin(a)).toFixed(1)}`; }
+        const ECHIDNA = '<ellipse cx="9" cy="9.3" rx="7" ry=".8" fill="#000" opacity=".22"/><g class="eb">' +
+          '<rect x="4" y="7" width="2.2" height="2.6" rx=".8" fill="#2a211b"/><rect x="11.5" y="7" width="2.2" height="2.6" rx=".8" fill="#2a211b"/>' +
+          '<path d="M2 8.6C2.5 4.6 6 2.6 9.5 2.8C13 3 15.3 5 15.8 8.6Z" fill="#4a3b2f"/>' +
+          `<path d="${spines}" stroke="#eadfc8" stroke-width=".9" stroke-linecap="round"/>` +
+          '<g class="es"><path d="M14.8 6.6L18.9 8.6L15.2 8.8Z" fill="#2a211b"/></g><circle cx="14.6" cy="6.6" r=".3" fill="#000"/></g>';
+        const m = mk('echidna', [18, 10], [9, 9], ECHIDNA);
+        let d = rnd(lo, hi), dir = Math.random() < 0.5 ? -1 : 1, s = 'walk', t = rnd(3, 8);
+        groups.push({ box: L.latLngBounds([P.at(lo).ll, P.at(hi).ll]).pad(0.3), ms: [m], step(dt) {
+          t -= dt;
+          if (t <= 0 && dt) {
+            const r = Math.random();
+            if (s !== 'walk') { s = 'walk'; t = rnd(4, 10); }
+            else if (r < 0.75) { s = 'sniff'; t = rnd(2, 6); }
+            else { s = 'hunker'; t = rnd(3, 6); }
+          }
+          if (s === 'walk') {
+            d += dir * 1.2 * dt;
+            if (dir > 0 ? d >= hi : d <= lo) { d = clamp(d, lo, hi); dir = -dir; }
+          }
+          const p = P.at(d, 4); // on the verge, not the road
+          m.setLatLng(p.ll);
+          cls(m, { w: dir * p.east < 0, still: s !== 'walk' || !dt, sniff: s === 'sniff' && !!dt, hunker: s === 'hunker' });
+        } });
+      }
+
+      // Koalas at the Koala Conservation Reserve, in gums along the boardwalk and around the reserve: asleep most
+      // of the time, waking to munch leaves or scratch; once in a long while one slides down its tree, ambles
+      // across the ground to an empty one and climbs up.
+      {
+        const TREES = [[-38.4844, 145.26222], [-38.48415, 145.263], [-38.48384, 145.26262], [-38.48421, 145.26226], [-38.4836, 145.2609],
+          [-38.4851, 145.2655], [-38.4840, 145.2642], [-38.4831, 145.2596]];
+        const k = Math.cos(TREES[0][0] * Math.PI / 180);
+        const GUM = '<ellipse cx="10" cy="25.2" rx="5" ry="1" fill="#000" opacity=".2"/>' +
+          '<path d="M10 25.5L10.4 13L6 4.5M10.4 13L15.5 5.5M10.2 18L13.5 14" stroke="#b7aa97" stroke-width="2" fill="none" stroke-linecap="round"/>' +
+          '<g fill="#6f8f5a" opacity=".9"><circle cx="5.5" cy="4" r="3.2"/><circle cx="16" cy="4.8" r="3.4"/><circle cx="14" cy="13.5" r="2.4"/><circle cx="10.5" cy="2.8" r="2.4" fill="#86a56d"/></g>';
+        const KOALA = '<g class="kc"><g class="ko"><ellipse cx="7" cy="9.5" rx="4.2" ry="4" fill="#8e9196"/><ellipse cx="8" cy="10.5" rx="2" ry="2.6" fill="#d9d6cf"/>' +
+          '<path class="ka" d="M9.5 8.2L12.3 6.6" stroke="#7d8085" stroke-width="1.6" stroke-linecap="round"/>' +
+          '<circle cx="5.3" cy="2.7" r="1.9" fill="#9a9da2"/><circle cx="5.3" cy="2.7" r="1" fill="#ece8e2"/><circle cx="10.8" cy="2.5" r="1.9" fill="#9a9da2"/><circle cx="10.8" cy="2.5" r="1" fill="#ece8e2"/>' +
+          '<circle cx="8" cy="4.8" r="3" fill="#9a9da2"/><g class="ke"><circle cx="6.9" cy="4.1" r=".42" fill="#111"/><circle cx="9.6" cy="4" r=".42" fill="#111"/></g>' +
+          '<path class="kz" d="M6.4 4.2h1M9.1 4.1h1" stroke="#333" stroke-width=".4"/><ellipse cx="8.3" cy="5.6" rx="1" ry="1.3" fill="#222"/></g></g>';
+        const gums = TREES.map(t => { const g = mk('gum', [20, 26], [10, 25], GUM); g.setLatLng(t); return g; });
+        const kos = [0, 1, 2, 5, 6].map((tree, i) => ({ m: mk('koala k' + i, [14, 14], [7, 27], KOALA), tree, y: TREES[tree][0], x: TREES[tree][1],
+          s: 'sleep', t: rnd(2, 20), face: Math.random() < 0.5 ? 1 : -1, vy: 0, vx: 0, to: tree }));
+        let roam = rnd(50, 110);
+        groups.push({ box: L.latLngBounds(TREES).pad(0.2), ms: gums.concat(kos.map(b => b.m)), step(dt) {
+          roam -= dt;
+          if (roam <= 0 && dt) {
+            roam = rnd(70, 150);
+            const b = kos.find(q => q.s === 'sleep' || q.s === 'chew'), free = TREES.map((_, i) => i).filter(i => !kos.some(q => q.tree === i || q.to === i));
+            if (b && free.length) { b.to = free[Math.floor(Math.random() * free.length)]; b.s = 'down'; b.t = 2.2; }
+          }
+          for (const b of kos) {
+            b.t -= dt;
+            if (b.t <= 0 && dt) {
+              if (b.s === 'down') {
+                const [ty, tx] = TREES[b.to], d = Math.hypot((ty - b.y) * M, (tx - b.x) * M * k);
+                b.s = 'walk'; b.t = Math.max(d / 1.5, 1); b.vy = (ty - b.y) / b.t; b.vx = (tx - b.x) / b.t; b.face = tx < b.x ? -1 : 1;
+              }
+              else if (b.s === 'walk') { b.tree = b.to; [b.y, b.x] = TREES[b.tree]; b.s = 'up'; b.t = 2.2; }
+              else if (b.s === 'up' || b.s === 'sleep') { b.s = Math.random() < 0.75 ? 'chew' : 'scratch'; b.t = b.s === 'chew' ? rnd(3, 8) : rnd(1.5, 3); }
+              else { b.s = 'sleep'; b.t = rnd(10, 35); if (Math.random() < 0.3) b.face = -b.face; }
+            }
+            if (b.s === 'walk') { b.y += b.vy * dt; b.x += b.vx * dt; }
+            b.m.setLatLng([b.y, b.x]);
+            cls(b.m, { w: b.face < 0, still: b.s !== 'walk' || !dt, ground: b.s === 'down' || b.s === 'walk', sleep: b.s === 'sleep', chew: b.s === 'chew' && !!dt, scratch: b.s === 'scratch' && !!dt });
+          }
+        } });
+      }
+
+      // Purple swamphens at Purple Hen Wines: high-stepping about, flicking their tails to flash the white
+      // underneath, pulling at the grass, and the odd quick run.
+      {
+        const HOME = [-38.4943, 145.2916], k = Math.cos(HOME[0] * Math.PI / 180);
+        const HEN = '<ellipse cx="8" cy="17.2" rx="5" ry=".8" fill="#000" opacity=".2"/>' +
+          '<path class="hl" d="M7.5 11.5L6.8 17M9.5 11.5L10.2 17" stroke="#e05a2b" stroke-width=".9" stroke-linecap="round"/>' +
+          '<path d="M4.8 17.1H8.6M8.4 17.1H12.2" stroke="#e05a2b" stroke-width=".6" stroke-linecap="round"/>' +
+          '<g class="ht"><path d="M3.2 8.5L1 6.2L2.2 9.8Z" fill="#1f2350"/><path d="M2.2 9.2L.6 8.4L1.4 10.6L3 10.1Z" fill="#fff"/></g>' +
+          '<path d="M2.5 9C3 6.2 6 5 9 5.4C11.5 5.8 12.5 7.5 12 9.8C11.5 11.8 9 12.5 6.5 12.2C4 11.9 2.5 10.8 2.5 9Z" fill="#2d3480"/>' +
+          '<path d="M10 6.2C11.8 7 12.4 8.8 11.8 10.5C11 9 10.6 7.5 10 6.2Z" fill="#4b5fc1"/>' +
+          '<g class="hh"><path d="M10.5 6.5C11 4.5 11.5 3 13 2.6C14.2 2.3 15 3 14.8 4C14.2 4.8 13 5 12.6 6.2L12 8Z" fill="#3a4aa8"/>' +
+          '<path d="M13.6 2.2C14.4 1.8 15.2 2.2 15.4 3L17.2 4L15 4.6Z" fill="#d7262b"/><circle cx="14" cy="3.3" r=".35" fill="#b00"/></g>';
+        const hens = Array.from({ length: 3 }, (_, i) => ({ m: mk('swamphen h' + i, [18, 18], [8, 17], HEN), y: HOME[0] + rnd(-8, 8) / M, x: HOME[1] + rnd(-8, 8) / (M * k),
+          vy: 0, vx: 0, s: 'stand', t: rnd(0.5, 3), face: Math.random() < 0.5 ? 1 : -1 }));
+        groups.push({ box: L.latLngBounds([[HOME[0] - 3e-4, HOME[1] - 3e-4], [HOME[0] + 3e-4, HOME[1] + 3e-4]]), ms: hens.map(b => b.m), step(dt) {
+          for (const b of hens) {
+            b.t -= dt;
+            if (b.t <= 0 && dt) {
+              const r = Math.random();
+              if (b.s === 'stalk' || b.s === 'run') { b.s = Math.random() < 0.6 ? 'peck' : 'stand'; b.t = rnd(1, 3); }
+              else if (r < 0.65 || r > 0.93) {
+                const away = Math.hypot((b.y - HOME[0]) * M, (b.x - HOME[1]) * M * k), run = r > 0.93;
+                const a = away > 20 ? Math.atan2((HOME[0] - b.y) * M, (HOME[1] - b.x) * M * k) : rnd(0, Math.PI * 2), dd = run ? rnd(4, 8) : rnd(1, 4);
+                b.s = run ? 'run' : 'stalk'; b.t = dd / (run ? 3.5 : 0.5);
+                b.vy = dd * Math.sin(a) / M / b.t; b.vx = dd * Math.cos(a) / (M * k) / b.t; b.face = Math.cos(a) < 0 ? -1 : 1;
+              }
+              else { b.s = r < 0.85 ? 'peck' : 'stand'; b.t = rnd(1, 3); }
+            }
+            if (b.s === 'stalk' || b.s === 'run') { b.y += b.vy * dt; b.x += b.vx * dt; }
+            b.m.setLatLng([b.y, b.x]);
+            cls(b.m, { w: b.face < 0, still: (b.s !== 'stalk' && b.s !== 'run') || !dt, run: b.s === 'run', peck: b.s === 'peck' });
+          }
+        } });
+      }
     }
 
     let running = false, last = 0;
@@ -1679,7 +1939,9 @@
         'The Bureau does not necessarily support or endorse, or have any connection with, the product. In respect of that part of the information which is sourced from the Bureau, and to the maximum extent permitted by law: ' +
         '(i) The Bureau makes no representation and gives no warranty of any kind whether express, implied, statutory or otherwise in respect to the availability, accuracy, currency, completeness, quality or reliability of the information or that the information will be fit for any particular purpose or will not infringe any third party Intellectual Property rights; and ' +
         '(ii) the Bureau\'s liability for any loss, damage, cost or expense resulting from use of, or reliance on, the information is entirely excluded.</p>' +
-        '<p class="meta"><a href="https://www.bom.gov.au/oceanography/projects/ntc/vic_tide_tables.shtml" target="_blank" rel="noopener">Bureau tide tables and conditions of use</a></p>');
+        '<p class="meta"><a href="https://www.bom.gov.au/oceanography/projects/ntc/vic_tide_tables.shtml" target="_blank" rel="noopener">Bureau tide tables and conditions of use</a></p>') +
+      // hidden in plain sight: one tiny picture of each easter-egg animal, no words
+      `<p class="eggs" aria-hidden="true">${eggArt.map(e => `<span class="critter ${e.kind} still${e.kind === 'whale' ? ' swim' : ''}" style="width:${(18 * e.w / e.h).toFixed(1)}px">${e.svg}</span>`).join('')}</p>`;
   }
   let page = null, vetLayer = null;
   const PAGES = { snake: snakePage, vets: vetsPage, access: accessPage, about: aboutPage, suggest: suggestPage, alerts: alertsPage };

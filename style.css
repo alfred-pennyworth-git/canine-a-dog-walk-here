@@ -415,7 +415,10 @@ textarea.textin { resize: vertical; min-height: 6em; }
   padding: 3px 10px; border-radius: 99px; background: #b3261e; color: #fff; font: 800 .8rem/1.2 Nunito, sans-serif; letter-spacing: .08em; pointer-events: none;
 }
 
-/* Easter-egg critters (decoration): wombat, hooded plovers, bandicoots */
+/* Easter-egg critters (decoration) */
+.eggs { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 6px; margin: 2.5rem 0 .5rem; opacity: .5; }
+.eggs .critter { display: inline-block; height: 18px; }
+.eggs .critter svg { filter: none; }
 .critter { pointer-events: none; }
 .critter svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .critter.w svg { transform: scaleX(-1); }
@@ -465,12 +468,66 @@ textarea.textin { resize: vertical; min-height: 6em; }
 .wallaby .wu { transform-origin: 7px 15px; transition: transform .25s; }
 .wallaby.graze .wu { transform: rotate(65deg); }
 .wallaby.hop .wu { transform: rotate(50deg); }
-.wallaby.hop .wa { animation: bound .24s ease-in-out infinite; }
-@keyframes bound { 50% { transform: translateY(-3px); } }
 .swan svg { filter: drop-shadow(0 0 1.2px rgba(255,255,255,.8)); }
 .swan .sb { transform-origin: 9px 13px; transition: transform .6s; animation: swell 2.2s ease-in-out infinite alternate; }
 .swan .sn { transform-origin: 14px 10px; transition: transform .6s, opacity .3s; }
 .swan.upend .sb { transform: rotate(55deg); animation: none; }
 .swan.upend .sn { opacity: 0; }
 .swan.preen .sn { transform: rotate(-35deg); }
+.moto svg { filter: drop-shadow(0 0 1px rgba(255,255,255,.9)); }
+.moto:not(.still) .bk { animation: buzz .1s steps(2) infinite; }
+@keyframes buzz { to { transform: translateY(-.4px); } }
+.whale g, .whale .wsp { opacity: 0; transition: opacity .6s; }
+.whale.swim .wb, .whale.blow .ws, .whale.fluke .wf, .whale.breach .wh, .whale.splash .wsp { opacity: 1; }
+.whale.swim .wb { animation: roll 3s ease-in-out infinite alternate; }
+.whale .ws { transform-origin: 24.3px 6.4px; }
+.whale.blow .ws { animation: spout 1.6s ease-out forwards; }
+.whale .wh { transform-origin: 14px 11px; }
+.whale.breach .wh { animation: leap 1.3s ease-in-out; }
+@keyframes roll { from { transform: translateY(1px); } to { transform: translateY(-.3px); } }
+@keyframes spout { from { transform: scaleY(.2); opacity: 1; } to { transform: scaleY(1.3); opacity: 0; } }
+@keyframes leap { 0% { transform: translateY(8px) rotate(10deg); } 50% { transform: translateY(-2px); } 100% { transform: translateY(6px) rotate(-25deg); } }
+.seal svg, .sealswim svg, .echidna svg { filter: drop-shadow(0 0 1.1px rgba(255,255,255,.8)); }
+.seal .sh { transform-origin: 16.5px 7px; transition: transform .4s; }
+.seal.sit .sh { transform: rotate(-35deg); }
+.seal.bark .sh { animation: bark .25s ease-in-out infinite alternate; }
+.seal:not(.still) .sb { animation: rock .3s ease-in-out infinite alternate; }
+@keyframes bark { from { transform: rotate(-40deg); } to { transform: rotate(-28deg); } }
+.sealswim svg { transition: opacity .5s; }
+.sealswim.gone svg { opacity: 0; }
+.sealswim .sx, .sealswim .sj { opacity: 0; transition: opacity .3s; }
+.sealswim.porpoise .sx { opacity: 1; }
+.sealswim.porpoise svg { animation: arc .5s ease-in-out infinite; }
+.sealswim.jug .sj { opacity: 1; }
+.sealswim .sh2 { animation: swell 1.8s ease-in-out infinite alternate; }
+@keyframes arc { 50% { transform: translateY(-2.5px); } }
+.echidna .eb { transform-origin: 9px 9px; transition: transform .5s; }
+.echidna:not(.still) .eb { animation: rock .45s ease-in-out infinite alternate; }
+.echidna .es { transform-origin: 15px 7.6px; }
+.echidna.sniff .es { animation: snuffle .35s ease-in-out infinite alternate; }
+.echidna.hunker .eb { transform: scaleY(.8) translateY(1.6px); }
+@keyframes snuffle { from { transform: rotate(8deg); } to { transform: rotate(22deg); } }
+.swamphen svg { filter: drop-shadow(0 0 1px rgba(255,255,255,.8)); }
+.swamphen .ht { transform-origin: 3px 9px; animation: flick 1.1s ease-in-out infinite; }
+.swamphen.h1 .ht { animation-delay: -.4s; } .swamphen.h2 .ht { animation-delay: -.8s; }
+@keyframes flick { 0%, 70%, 100% { transform: rotate(0); } 80% { transform: rotate(-28deg); } }
+.swamphen .hh { transform-origin: 11px 7px; transition: transform .3s; }
+.swamphen.peck .hh { transform: rotate(58deg); }
+.swamphen:not(.still) .hl { animation: pleg .3s steps(2) infinite; }
+.swamphen.run .hl { animation-duration: .12s; }
+.koala svg { overflow: visible; filter: drop-shadow(0 0 1px rgba(255,255,255,.8)); }
+.koala .kc { transition: transform 2.2s linear; }
+.koala.ground .kc { transform: translateY(13px); }
+.koala .ko { transform-origin: 7px 13px; }
+.koala .kz { display: none; }
+.koala.sleep .ke { display: none; }
+.koala.sleep .kz { display: inline; }
+.koala.sleep .ko { animation: breathe 3s ease-in-out infinite alternate; }
+.koala.chew .ko { animation: chew .45s ease-in-out infinite alternate; }
+.koala .ka { transform-origin: 9.5px 8.2px; }
+.koala.scratch .ka { animation: scr .14s linear infinite alternate; }
+.koala:not(.still) .ko { animation: rock .4s ease-in-out infinite alternate; }
+@keyframes breathe { to { transform: scale(1.04, 1.03); } }
+@keyframes chew { from { transform: rotate(-2deg); } to { transform: rotate(3deg) translateY(.3px); } }
+@keyframes scr { to { transform: rotate(-35deg); } }
 @media (prefers-reduced-motion: reduce) { .critter * { animation: none !important; } }
