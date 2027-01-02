@@ -1927,6 +1927,94 @@
           } });
         }
 
+        // Dog walkers: an owner with a dog on every beach and walking trail in the towns that have a zoom button where dogs are allowed right now, following the same
+        // holiday dog-coast rules as the list (Melbourne time, rechecked each minute). Where dogs must be on lead the
+        // dog trots beside its owner on a lead; where off-lead is allowed it runs ahead, sniffs, dashes to the
+        // waterline and comes back, always with its owner close by. Where dogs are banned or unconfirmed, nobody
+        // is there (so the beach empties at 10 am on 1 December to 30 April on the Phillip Island lead-only beaches).
+        {
+          const DOGCOL = [['#a8713a', '#6e4a22'], ['#2b2b2b', '#111'], ['#e6cf9c', '#b8a06a'], ['#8a8f94', '#5c6166']];
+          const JACKET = ['#c23b3b', '#2f6fb0', '#3f9a5b', '#e0a32e', '#7b4aa8'];
+          const dogArt = c => '<ellipse cx="8" cy="9.4" rx="5.6" ry=".7" fill="#000" opacity=".2"/>' +
+            '<g class="cl2"><path d="M4 7L3.6 9.6M6 7L6.2 9.6M10.6 7L10.2 9.6M12.4 7L12.8 9.6" stroke="' + c[1] + '" stroke-width="1" stroke-linecap="round"/></g>' +
+            '<g class="dtail"><path d="M2.6 5.2C1.4 3.8 1 2.8 1.2 2" stroke="' + c[0] + '" stroke-width="1.2" fill="none" stroke-linecap="round"/></g>' +
+            '<ellipse cx="7.4" cy="5.6" rx="5" ry="2.5" fill="' + c[0] + '"/>' +
+            '<path d="M11 4.4C11.4 2.6 12.6 1.8 13.6 2.2C14.8 2.6 15.2 3.8 15 4.8C14.4 5.8 12.6 6.2 11 5.6Z" fill="' + c[0] + '"/>' +
+            '<path d="M11.6 2.6C11 1.8 11.8 1 12.6 2Z" fill="' + c[1] + '"/><circle cx="13.6" cy="3.4" r=".45" fill="#111"/><ellipse cx="15.1" cy="4.2" rx=".6" ry=".5" fill="#111"/>';
+          const personArt = (j, x0) => '<g class="fl"><path d="M' + (x0 + 2.6) + ' 14L' + (x0 + 2) + ' 20.6H' + (x0 + 3.6) + '" stroke="#2d3a4a" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>' +
+            '<g class="fr"><path d="M' + (x0 + 3.8) + ' 14L' + (x0 + 4.4) + ' 20.6H' + (x0 + 6) + '" stroke="#2d3a4a" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>' +
+            '<rect x="' + x0 + '.6" y="7.2" width="5" height="7.4" rx="1.4" fill="' + j + '"/>' +
+            '<circle cx="' + (x0 + 3.4) + '" cy="4.8" r="2.3" fill="#e9c29f"/><path d="M' + (x0 + 1) + ' 4C' + (x0 + 1.6) + ' 1.8 ' + (x0 + 5.6) + ' 1.8 ' + (x0 + 6.2) + ' 4Z" fill="#f2efe6"/>';
+          const walkers = [];
+          for (const p of places) {
+            if ((p.kind !== 'beach' && p.kind !== 'walk') || !p.r || p.r.base === 'no') continue;
+            const pts = lineOf(p.id);
+            if (!pts || pts.length < 2) continue;
+            const P = path(pts);
+            if (P.len < 120) continue;
+            const mid = P.at(P.len / 2).ll; // only where there is a town button: Grantville, Corinella, Phillip Island, San Remo, Wonthaggi, Cape Paterson, Inverloch
+            if (!TOWNS.some(t => mid.lat >= t[2][0][0] && mid.lat <= t[2][1][0] && mid.lng >= t[2][0][1] && mid.lng <= t[2][1][1])) continue;
+            const n = P.len > 1500 ? 3 : P.len > 400 ? 2 : 1, ws = [];
+            for (let i = 0; i < n; i++) {
+              const j = JACKET[(walkers.length + i) % JACKET.length], c = DOGCOL[(walkers.length + i * 2) % DOGCOL.length];
+              ws.push({ d: rnd(0, P.len), dir: Math.random() < 0.5 ? -1 : 1, pause: rnd(0, 3), col: c,
+                lead: mk('dogleash', [28, 22], [12, 21], personArt(j, 4) + '<path d="M11 10.4Q15 12.5 19.4 13" stroke="#c0392b" stroke-width=".6" fill="none"/>' +
+                  '<g transform="translate(12 12.4)">' + dogArt(c) + '</g>'),
+                owner: mk('walker', [14, 22], [7, 21], personArt(j, 3)),
+                dog: mk('dogfree', [16, 10], [8, 9], dogArt(c)),
+                dd: 0, oo: 3, tdd: 0, too: 3, face: 1, dpause: 0 });
+            }
+            walkers.push(...ws.map(w => Object.assign(w, { P, place: p })));
+          }
+          const byPlace = new Map();
+          for (const w of walkers) (byPlace.get(w.place) || byPlace.set(w.place, []).get(w.place)).push(w);
+          for (const [p, ws] of byPlace) {
+            const P = ws[0].P;
+            for (const w of ws) { w.dd = w.d; w.tdd = w.d; }
+            let st = 'no', stAt = -1;
+            groups.push({ box: P.box.pad(0.1), ms: ws.flatMap(w => [w.lead, w.owner, w.dog]), step(dt) {
+              const c = now(), key = c.d * 2000 + Math.floor(c.min);
+              if (key !== stAt) { stAt = key; st = R.stateOn(p.r, c.y, c.mo, c.d, Math.floor(c.min)); }
+              for (const w of ws) {
+                const show = st === 'on' || st === 'off';
+                if (dt) {
+                  w.pause -= dt;
+                  if (w.pause <= 0) {
+                    w.d += w.dir * 4 * dt;
+                    if (w.d >= P.len || w.d <= 0) { w.d = clamp(w.d, 0, P.len); w.dir = -w.dir; w.pause = rnd(1.5, 3); }
+                    else if (Math.random() < dt / 25) w.pause = rnd(1.5, 4);
+                  }
+                }
+                const so = p.kind === 'beach' ? 4 : 0, po = P.at(w.d, so), east = po.east, onLead = st === 'on';
+                cls(w.lead, { gone: !(show && onLead), w: w.dir * east < 0, still: w.pause > 0 || !dt });
+                cls(w.owner, { gone: !(show && !onLead), w: w.dir * east < 0, still: w.pause > 0 || !dt });
+                cls(w.dog, { gone: !(show && !onLead) });
+                if (!show) continue;
+                if (onLead) { const pl = P.at(w.d + w.dir * 1.2, so); w.lead.setLatLng(pl.ll); w.dd = w.d; continue; }
+                w.owner.setLatLng(po.ll);
+                // free dog: dashes to a spot near its owner (ahead, at the waterline, behind), sniffs, returns; never beyond 40 m
+                w.dpause -= dt;
+                const dx = w.tdd - w.dd, dy = w.too - w.oo, dist = Math.hypot(dx, dy);
+                if (dist < 0.6 || Math.abs(w.dd - w.d) > 40) {
+                  if (w.dpause <= 0 && dt) {
+                    if (dist < 0.6 && Math.random() < 0.5) w.dpause = rnd(1, 3);
+                    const r = Math.random();
+                    w.tdd = w.d + (r < 0.55 ? w.dir * rnd(12, 32) : r < 0.8 ? -w.dir * rnd(8, 22) : rnd(-6, 6));
+                    w.too = r > 0.7 ? -rnd(6, 14) : rnd(-2, 8);
+                    if (w.dpause <= 0) w.dpause = 0;
+                  }
+                }
+                if (w.dpause <= 0 && dt && dist > 0.2) {
+                  const sp = Math.min(11 * dt, dist); w.dd += dx / dist * sp; w.oo += dy / dist * sp; if (Math.abs(dx) > 0.2) w.face = dx > 0 ? 1 : -1;
+                }
+                const pd = P.at(w.dd, w.oo);
+                w.dog.setLatLng(pd.ll);
+                cls(w.dog, { w: w.face * pd.east < 0, still: w.dpause > 0 || dist < 0.3 || !dt });
+              }
+            } });
+          }
+        }
+
         // Grey mangroves (OSM mangrove wetlands around Western Port) that follow the real tide at Corinella: at low tide
         // mud and the pencil-like breathing roots show, at high tide the water stands round the trunks.
         {
@@ -2477,7 +2565,7 @@
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
   // WHATSNEW is shown once, in the "Updated" note, to people who had an older version. Leave it '' for no note.
-  const VERSION = '0.16.19', RELEASED = '2027-01-02';
+  const VERSION = '0.16.20', RELEASED = '2027-01-02';
   const WHATSNEW = '';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
