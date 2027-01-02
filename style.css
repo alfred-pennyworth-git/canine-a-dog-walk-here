@@ -586,7 +586,6 @@ textarea.textin { resize: vertical; min-height: 6em; }
 .dino.look .dh { animation: hbob .6s ease-in-out infinite alternate; }
 .dino.sniff .dh { transform: rotate(35deg); }
 @keyframes hbob { from { transform: rotate(-6deg); } to { transform: rotate(4deg) translateY(.4px); } }
-.ferry:not(.still) .fwk { animation: wake .5s ease-in-out infinite alternate; }
 .frenchman.f1 .fl, .frenchman.f1 .fr { animation-delay: -.2s; } .frenchman.f2 .fl, .frenchman.f2 .fr { animation-delay: -.35s; }
 .tanker svg { filter: drop-shadow(0 0 1px rgba(255,255,255,.8)); transition: opacity 3s; }
 .tanker.gone svg { opacity: 0; }
@@ -631,4 +630,17 @@ textarea.textin { resize: vertical; min-height: 6em; }
 .bridgelamp.lit .lh { fill: #fff3b0; }
 .night .leaflet-marker-pane .bridgelamp.lit svg { filter: drop-shadow(0 0 4px #ffd97a) drop-shadow(0 0 9px rgba(255,210,110,.5)); }
 .night .leaflet-marker-pane .bridgelamp.lit .lg { opacity: .55; }
+.ferry svg, .bus svg { transition: opacity 1s; overflow: visible; }
+.ferry.gone svg, .bus.gone svg { opacity: 0; }
+.ferry .fwk { opacity: 0; }
+.ferry:not(.still) .fwk { opacity: .85; animation: wake .5s ease-in-out infinite alternate; }
+.ferry .fln { display: none; }
+.ferry.lit .fln { display: inline; }
+.ferry.lit .fwin { stroke: #ffe08a; }
+.bus svg { filter: drop-shadow(0 0 1px rgba(0,0,0,.45)); }
+.bus:not(.still) svg { animation: rock .35s ease-in-out infinite alternate; }
+.bus .bhl { display: none; }
+.bus.lit .bhl { display: inline; }
+.bus.lit .bwin { fill: #ffe08a; }
+.night .leaflet-marker-pane .ferry.lit svg, .night .leaflet-marker-pane .bus.lit svg { filter: drop-shadow(0 0 3px #ffe08a); }
 @media (prefers-reduced-motion: reduce) { .critter * { animation: none !important; } }

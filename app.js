@@ -1581,33 +1581,144 @@
           } });
         }
 
-        // The ferry: Cowes to Stony Point, across to Tankerton on French Island and back to Cowes, on the real
-        // route, slowing into each pier and waiting there a while.
+        // ---- timetabled services: the Western Port ferry and the Cowes - Wonthaggi bus run on their real
+        // timetables (Melbourne time), with the right timetable for weekdays, weekends and public holidays,
+        // and lights on after dark.
+        const melb = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Melbourne', year: 'numeric', month: 'numeric', day: 'numeric',
+          hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23', weekday: 'short' });
+        let clock = null;
+        const now = () => { // Melbourne wall time, read properly once a minute
+          const t = Date.now();
+          if (!clock || t - clock.at > 60000 || t < clock.at) {
+            const p = Object.fromEntries(melb.formatToParts(new Date(t)).map(x => [x.type, x.value]));
+            clock = { at: t, y: +p.year, mo: +p.month, d: +p.day, wd: p.weekday, min: +p.hour * 60 + +p.minute + +p.second / 60 };
+          }
+          return { ...clock, min: clock.min + (t - clock.at) / 60000 };
+        };
+        const holidays = y => { // Victorian public holidays, month*100+day: 'sun' for Good Friday and Christmas Day, else 'hol'
+          const md = ms => { const d = new Date(ms); return (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
+          const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3),
+            h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
+            easter = Date.UTC(y, Math.floor((h + l - 7 * m + 114) / 31) - 1, ((h + l - 7 * m + 114) % 31) + 1);
+          const dow = (mo, dd) => new Date(Date.UTC(y, mo - 1, dd)).getUTCDay();
+          const nth = (mo, wd, n) => mo * 100 + 1 + ((wd - dow(mo, 1) + 7) % 7) + (n - 1) * 7;
+          const H = { 101: 'hol', 126: 'hol', 425: 'hol', 1225: 'sun', 1226: 'hol' };
+          H[md(easter - 2 * 864e5)] = 'sun'; H[md(easter - 864e5)] = 'hol'; H[md(easter)] = 'hol'; H[md(easter + 864e5)] = 'hol';
+          H[nth(3, 1, 2)] = 'hol'; H[nth(6, 1, 2)] = 'hol'; H[nth(11, 2, 1)] = 'hol'; // Labour Day, King's Birthday, Melbourne Cup
+          if (dow(1, 1) === 6) H[103] = 'hol'; else if (dow(1, 1) === 0) H[102] = 'hol';
+          if (dow(12, 25) === 6) { H[1227] = 'hol'; H[1228] = 'hol'; } else if (dow(12, 25) === 0) H[1227] = 'hol'; else if (dow(12, 25) === 5) H[1228] = 'hol';
+          return H;
+        };
+        const hcache = {};
+        const dayKind = w => {
+          const h = (hcache[w.y] ||= holidays(w.y))[w.mo * 100 + w.d];
+          return { ferry: h === 'sun' || w.wd === 'Sun' ? 'su' : h || w.wd === 'Sat' ? 'sa' : 'wd',
+            bus: h || w.wd === 'Sat' || w.wd === 'Sun' ? 'we' : 'wd', fri: w.wd === 'Fri' && !h };
+        };
+        const hm = s => { const [h, m] = s.split(':'); return +h * 60 + +m; };
+
+        // The ferry (Western Port Ferries timetable, January 2027): Stony Point, Tankerton (French Island) and Cowes.
+        // A boat sits at the pier for ten minutes before each sailing (unless it has only just come in), moves
+        // on the real route, and shows its navigation and cabin lights after dark. Weekday public holidays run
+        // the Saturday times; Good Friday and Christmas Day the Sunday times.
         {
-          const P = P2(FERRY), pts = FERRY.map(c => L.latLng(c[0], c[1]));
-          const legEnd = [];
-          let acc = 0;
-          for (let i = 1; i < pts.length; i++) { acc += pts[i - 1].distanceTo(pts[i]); if ([12, 16].includes(i)) legEnd.push(acc); } // Stony Point, Tankerton
-          const STOPS = [0, ...legEnd, P.len];
-          const FERRYART = '<path class="fwk" d="M0 11.6Q5 10.6 9 11.8" stroke="#fff" stroke-width="1" fill="none" opacity=".85"/>' +
+          const rev = a => a.slice().reverse();
+          const LEG = { 'PI>SP': FERRY.slice(0, 13), 'SP>FI': FERRY.slice(12, 17), 'FI>PI': FERRY.slice(16) };
+          LEG['SP>PI'] = rev(LEG['PI>SP']); LEG['FI>SP'] = rev(LEG['SP>FI']); LEG['PI>FI'] = rev(LEG['FI>PI']);
+          const PATH = Object.fromEntries(Object.entries(LEG).map(([k, v]) => [k, P2(v)]));
+          const T = s => s ? s.split(' ').map(hm) : [];
+          const SAIL = [ // route, minutes, weekday, Saturday, Sunday
+            ['SP>FI', 15, '7:10 7:50 10:00 11:50 14:35 16:15 17:15 19:20', '7:40 10:00 12:00 14:00 15:40 16:30 18:15', '8:15 10:15 12:00 14:20 16:05 16:45 18:15'],
+            ['FI>SP', 15, '7:30 9:00 10:20 12:10 15:45 16:35 18:30 19:30', '9:00 11:20 12:20 15:10 16:00 17:55 18:30', '9:30 11:35 13:05 15:35 16:25 18:00 18:30'],
+            ['FI>PI', 15, '8:05 14:55 17:35', '7:55 10:20 14:20 16:50', '8:35 10:35 12:15 14:35 17:05'],
+            ['PI>FI', 15, '8:35 15:20 18:00', '8:30 10:50 14:45 17:25', '9:00 11:05 12:40 15:05 17:35'],
+            ['SP>PI', 30, '10:45', '', ''], ['PI>SP', 30, '11:10', '', '']].map(([r, dur, wd, sa, su]) => ({ r, dur, wd: T(wd), sa: T(sa), su: T(su) }));
+          const SUMMER = [{ r: 'SP>PI', dur: 30, at: hm('12:30') }, { r: 'PI>SP', dur: 30, at: hm('13:00') }]; // weekdays 27 Dec to 31 Jan only
+          const ART = '<path class="fwk" d="M0 11.6Q5 10.6 9 11.8" stroke="#fff" stroke-width="1" fill="none" opacity=".85"/>' +
             '<path d="M4 8.5H28L25.5 12H6.5Z" fill="#173b6b"/><path d="M4 8.5H28L27.6 9.4H4.5Z" fill="#fff"/>' +
             '<path d="M9 8.5V5.5C9 5 9.4 4.6 9.9 4.6H22C22.6 4.6 23 5 23.2 5.6L24.2 8.5Z" fill="#f4f4f0"/>' +
-            '<path d="M10.5 5.6H13M14 5.6H16.5M17.5 5.6H20M21 5.6H22.6" stroke="#2b5f8a" stroke-width="1.1"/>' +
-            '<path d="M14 4.6V2.6H17V4.6Z" fill="#d23a2f"/><path d="M2 12.4Q15 11.6 30 12.4" stroke="#fff" stroke-width=".6" fill="none" opacity=".7"/>';
-          const m = mk('ferry', [30, 14], [15, 12], FERRYART);
-          let d = rnd(0, P.len), wait = 0, sp = 0;
-          groups.push({ box: P.box, ms: [m], step(dt) {
-            if (wait > 0) { wait -= dt; sp = 0; }
-            else if (dt) {
-              const next = STOPS.find(s => s > d + 0.5) ?? P.len, prev = [...STOPS].reverse().find(s => s <= d) ?? 0;
-              const want = Math.min(12, 1.5 + Math.min(next - d, d - prev) * 0.04);
-              sp += clamp(want - sp, -2 * dt, 1.5 * dt);
-              d += sp * dt;
-              if (d >= next - 0.5) { d = next >= P.len ? 0 : next; wait = 20; }
-            }
-            const p = P.at(d);
-            m.setLatLng(p.ll);
-            cls(m, { w: p.east < 0, still: wait > 0 || !dt });
+            '<path class="fwin" d="M10.5 5.6H13M14 5.6H16.5M17.5 5.6H20M21 5.6H22.6" stroke="#2b5f8a" stroke-width="1.1"/>' +
+            '<path d="M14 4.6V2.6H17V4.6Z" fill="#d23a2f"/>' +
+            '<g class="fln"><circle cx="27.4" cy="8.2" r=".85" fill="#3cff6a"/><circle cx="4.8" cy="8.2" r=".85" fill="#ff3c3c"/><circle cx="15.5" cy="2" r=".75" fill="#fff"/></g>' +
+            '<path d="M2 12.4Q15 11.6 30 12.4" stroke="#fff" stroke-width=".6" fill="none" opacity=".7"/>';
+          const boats = [0, 1, 2].map(() => mk('ferry', [30, 14], [15, 12], ART));
+          const from = x => x.r.slice(0, 2), to = x => x.r.slice(3);
+          groups.push({ box: L.latLngBounds(FERRY).pad(0.05), ms: boats, step(dt) {
+            const w = now(), kind = dayKind(w).ferry, t = w.min, md = w.mo * 100 + w.d, lit = isNight();
+            const trips = [];
+            for (const s of SAIL) for (const at of s[kind]) trips.push({ r: s.r, dur: s.dur, at });
+            if (kind === 'wd' && (md >= 1227 || md <= 131)) trips.push(...SUMMER);
+            // a boat that has just come in stays at the pier until its next sailing (no second boat appears)
+            const live = trips.filter(x => {
+              const justIn = trips.some(y => to(y) === from(x) && y.at + y.dur >= x.at - 10 && y.at + y.dur <= x.at + 0.5);
+              const next = trips.filter(y => from(y) === to(x) && y.at >= x.at + x.dur - 0.5 && y.at <= x.at + x.dur + 12).map(y => y.at);
+              return t >= x.at - (justIn ? 0 : 10) && t < (next.length ? Math.min(...next) : x.at + x.dur + 2);
+            }).slice(0, boats.length);
+            boats.forEach((m, i) => {
+              const x = live[i];
+              if (!x) { cls(m, { gone: true, still: true }); return; }
+              const f = clamp((t - x.at) / x.dur, 0, 1), e = f * f * (3 - 2 * f), P = PATH[x.r], p = P.at(e * P.len);
+              m.setLatLng(p.ll);
+              cls(m, { gone: false, w: p.east < 0, still: f <= 0 || f >= 1 || !dt, lit });
+            });
+          } });
+        }
+
+        // The Cowes - Anderson - Wonthaggi bus (PTV timetable 2026-27, pre-booked trips left out), on its real route
+        // both ways at once: stop to stop at the timetabled times, with headlights and lit windows after dark.
+        // Weekends and public holidays run the weekend times.
+        {
+      const BUS_PATH = [[-38.45197,145.24007],[-38.45231,145.24007],[-38.45231,145.23926],[-38.45257,145.23897],[-38.45292,145.23897],[-38.45342,145.23896],[-38.45384,145.23896],[-38.45418,145.23896],[-38.45452,145.23896],[-38.45515,145.23897],[-38.45575,145.23897],[-38.45607,145.23903],[-38.45647,145.23897],[-38.4568,145.23897],[-38.45756,145.23897],[-38.45814,145.23897],[-38.45848,145.23897],[-38.45911,145.23897],[-38.45977,145.23897],[-38.46037,145.23897],[-38.46089,145.23897],[-38.46247,145.23897],[-38.46313,145.23897],[-38.46355,145.239],[-38.46422,145.23897],[-38.46532,145.23897],[-38.4662,145.23897],[-38.46741,145.23897],[-38.4689,145.23897],[-38.47114,145.23898],[-38.47279,145.23895],[-38.47362,145.23896],[-38.47483,145.23897],[-38.47823,145.23895],[-38.47867,145.23896],[-38.47929,145.23905],[-38.47966,145.23915],[-38.47996,145.23929],[-38.48037,145.23954],[-38.48071,145.23983],[-38.48102,145.23999],[-38.48132,145.2396],[-38.48159,145.23928],[-38.48192,145.23905],[-38.48232,145.23894],[-38.48857,145.23893],[-38.49092,145.23893],[-38.49253,145.23892],[-38.49459,145.23892],[-38.49515,145.23893],[-38.49567,145.23892],[-38.49655,145.23892],[-38.49667,145.24271],[-38.49669,145.24402],[-38.4967,145.25079],[-38.4967,145.25373],[-38.49668,145.25616],[-38.49667,145.25758],[-38.49698,145.26083],[-38.49705,145.2615],[-38.49718,145.26281],[-38.49743,145.26517],[-38.49758,145.26669],[-38.49782,145.26904],[-38.49791,145.2699],[-38.49811,145.27184],[-38.49808,145.27265],[-38.49783,145.27302],[-38.49774,145.27343],[-38.49814,145.27373],[-38.49849,145.27394],[-38.49909,145.27456],[-38.49976,145.27547],[-38.5008,145.2775],[-38.50138,145.2786],[-38.50204,145.27989],[-38.5029,145.2816],[-38.5048,145.28538],[-38.50572,145.28719],[-38.50665,145.28903],[-38.50788,145.29149],[-38.50854,145.29278],[-38.50908,145.29389],[-38.51047,145.29666],[-38.51106,145.2978],[-38.51162,145.29888],[-38.51193,145.29948],[-38.51226,145.30023],[-38.51244,145.30081],[-38.5127,145.30177],[-38.513,145.30288],[-38.51336,145.30426],[-38.51352,145.30487],[-38.51367,145.30542],[-38.5142,145.30744],[-38.51449,145.30857],[-38.51534,145.31179],[-38.51596,145.31413],[-38.51661,145.31657],[-38.51798,145.32195],[-38.51891,145.32557],[-38.51939,145.32729],[-38.52035,145.33092],[-38.52048,145.3318],[-38.52056,145.3323],[-38.52064,145.33286],[-38.52079,145.33338],[-38.52073,145.33392],[-38.52078,145.33446],[-38.52086,145.33513],[-38.52082,145.33589],[-38.5207,145.33651],[-38.52062,145.33721],[-38.52037,145.33846],[-38.5202,145.33933],[-38.52006,145.33996],[-38.51976,145.34069],[-38.5193,145.34127],[-38.51893,145.34157],[-38.5172,145.34242],[-38.51689,145.34261],[-38.51653,145.34292],[-38.51623,145.3433],[-38.51603,145.34367],[-38.51583,145.34417],[-38.51565,145.34472],[-38.51544,145.34542],[-38.51519,145.34619],[-38.51496,145.34695],[-38.5148,145.34771],[-38.51472,145.34837],[-38.51469,145.34913],[-38.51468,145.34956],[-38.51469,145.35011],[-38.51468,145.35173],[-38.51468,145.35299],[-38.51456,145.3534],[-38.51463,145.35392],[-38.51464,145.3546],[-38.51462,145.35693],[-38.51473,145.35762],[-38.51486,145.35803],[-38.51502,145.35839],[-38.51562,145.35946],[-38.51691,145.36157],[-38.51859,145.36442],[-38.52011,145.367],[-38.52039,145.36748],[-38.52056,145.36811],[-38.52066,145.36859],[-38.52092,145.36893],[-38.52085,145.37027],[-38.52069,145.37143],[-38.52061,145.37211],[-38.52059,145.37251],[-38.52064,145.37303],[-38.52055,145.37346],[-38.52068,145.37439],[-38.52081,145.37543],[-38.52117,145.3783],[-38.52142,145.38036],[-38.52163,145.38188],[-38.52177,145.3829],[-38.52196,145.38454],[-38.52201,145.385],[-38.52203,145.38545],[-38.52203,145.38602],[-38.52197,145.3867],[-38.52183,145.38737],[-38.52168,145.38792],[-38.52117,145.38939],[-38.52101,145.38998],[-38.52086,145.39064],[-38.52078,145.39127],[-38.52076,145.39168],[-38.52076,145.39209],[-38.52078,145.39256],[-38.52083,145.39319],[-38.52092,145.39392],[-38.52114,145.39559],[-38.52176,145.40022],[-38.52225,145.40393],[-38.52269,145.40732],[-38.52303,145.40977],[-38.52364,145.4141],[-38.5242,145.41806],[-38.52428,145.41866],[-38.52433,145.41928],[-38.52433,145.41972],[-38.52431,145.42013],[-38.52428,145.42055],[-38.52422,145.42097],[-38.52407,145.42168],[-38.52356,145.42333],[-38.52341,145.42387],[-38.5233,145.42426],[-38.52309,145.42517],[-38.52299,145.42572],[-38.52271,145.42773],[-38.52256,145.42825],[-38.52236,145.42903],[-38.52224,145.42941],[-38.52209,145.42982],[-38.52184,145.4304],[-38.52158,145.43094],[-38.52184,145.43126],[-38.52255,145.43181],[-38.52302,145.43223],[-38.52345,145.43255],[-38.52394,145.4329],[-38.52435,145.43319],[-38.52479,145.43352],[-38.52521,145.43388],[-38.52558,145.43428],[-38.52583,145.43462],[-38.52609,145.43507],[-38.52635,145.43565],[-38.52654,145.43627],[-38.52668,145.43706],[-38.52675,145.43752],[-38.52697,145.43911],[-38.52709,145.44014],[-38.52713,145.44057],[-38.52713,145.44108],[-38.52708,145.44154],[-38.52698,145.44202],[-38.52665,145.44314],[-38.52654,145.44366],[-38.52635,145.44507],[-38.52629,145.44556],[-38.52627,145.44597],[-38.52616,145.44636],[-38.526,145.44676],[-38.52619,145.4471],[-38.52608,145.44749],[-38.52631,145.44722],[-38.5265,145.44685],[-38.52684,145.44672],[-38.52724,145.44679],[-38.52788,145.44702],[-38.52873,145.44749],[-38.52982,145.44814],[-38.53042,145.44853],[-38.53091,145.44891],[-38.5313,145.44937],[-38.53164,145.45003],[-38.5319,145.45068],[-38.53226,145.45163],[-38.53256,145.45228],[-38.53291,145.45279],[-38.53329,145.45314],[-38.53376,145.45355],[-38.53874,145.45741],[-38.54099,145.4592],[-38.5414,145.45948],[-38.54222,145.4598],[-38.54282,145.45999],[-38.54335,145.46027],[-38.54372,145.46054],[-38.54398,145.46077],[-38.54441,145.46133],[-38.54468,145.46185],[-38.54492,145.46259],[-38.54553,145.46454],[-38.54607,145.46633],[-38.54627,145.46688],[-38.54681,145.4682],[-38.54699,145.46872],[-38.54715,145.46934],[-38.54725,145.46996],[-38.54728,145.47062],[-38.5473,145.47121],[-38.54736,145.47169],[-38.54747,145.47227],[-38.54769,145.47301],[-38.54785,145.4734],[-38.54806,145.47383],[-38.5483,145.47421],[-38.54859,145.47462],[-38.54886,145.47497],[-38.54918,145.47538],[-38.54943,145.47571],[-38.55001,145.47656],[-38.55039,145.47712],[-38.55116,145.47824],[-38.5514,145.47855],[-38.55229,145.47959],[-38.5526,145.47996],[-38.55303,145.48052],[-38.55337,145.48104],[-38.55372,145.48168],[-38.55393,145.48208],[-38.55431,145.48281],[-38.5547,145.48356],[-38.55512,145.48435],[-38.55534,145.48477],[-38.55557,145.48524],[-38.55731,145.48903],[-38.55878,145.49229],[-38.56033,145.49557],[-38.56064,145.49627],[-38.56083,145.49685],[-38.56099,145.49761],[-38.56104,145.49841],[-38.56105,145.49973],[-38.56107,145.50562],[-38.56108,145.50829],[-38.56111,145.51235],[-38.56116,145.5158],[-38.56118,145.5181],[-38.5612,145.5186],[-38.56124,145.51915],[-38.56137,145.52013],[-38.56175,145.52294],[-38.56191,145.52412],[-38.56213,145.52575],[-38.56221,145.52636],[-38.56231,145.52717],[-38.56283,145.5312],[-38.56302,145.53274],[-38.56328,145.53477],[-38.56389,145.53954],[-38.56397,145.54023],[-38.56399,145.54076],[-38.56398,145.54122],[-38.56394,145.54167],[-38.56375,145.54293],[-38.56349,145.54437],[-38.56336,145.5452],[-38.56333,145.54571],[-38.56333,145.5463],[-38.56339,145.54702],[-38.56361,145.54867],[-38.5638,145.55007],[-38.56399,145.55145],[-38.56418,145.55312],[-38.56448,145.55566],[-38.56465,145.55679],[-38.56494,145.55783],[-38.56543,145.55913],[-38.56655,145.56093],[-38.56714,145.56186],[-38.57059,145.56748],[-38.57129,145.56833],[-38.5729,145.56948],[-38.57792,145.57327],[-38.57932,145.574],[-38.58055,145.57454],[-38.58288,145.57559],[-38.58409,145.57611],[-38.58497,145.57649],[-38.58534,145.5767],[-38.58563,145.57693],[-38.58618,145.57753],[-38.58801,145.57984],[-38.58841,145.58038],[-38.5888,145.58089],[-38.58982,145.58295],[-38.59005,145.58333],[-38.59045,145.58417],[-38.59092,145.58515],[-38.59113,145.58562],[-38.5915,145.58642],[-38.59202,145.5875],[-38.5925,145.58849],[-38.59271,145.58894],[-38.59299,145.58952],[-38.59331,145.59017],[-38.59359,145.59078],[-38.59379,145.59121],[-38.59404,145.59162],[-38.59422,145.59198],[-38.59459,145.59195],[-38.59495,145.59194],[-38.59575,145.59203],[-38.59618,145.5921],[-38.59655,145.59216],[-38.59733,145.59228],[-38.59812,145.59241],[-38.59869,145.5925],[-38.59928,145.59259],[-38.59977,145.59267],[-38.60017,145.59273],[-38.60057,145.5928],[-38.60091,145.59286],[-38.60133,145.59293],[-38.60171,145.593],[-38.60212,145.59314],[-38.60245,145.59321],[-38.60268,145.59266],[-38.60271,145.59224],[-38.60273,145.5915],[-38.60289,145.59004],[-38.60293,145.5896],[-38.60304,145.58849],[-38.60317,145.58808],[-38.60359,145.58812],[-38.60389,145.58824],[-38.60423,145.58822],[-38.60475,145.5883]];
+      const BUS_STOP = {"COWES":0.0,"WALTON":0.0207,"GAP":0.0805,"DOLPHIN":0.1649,"SUNDER":0.213,"SURF":0.2369,"WOOLAMAI":0.333,"FORREST":0.3866,"SANREMO":0.4199,"ANDERSON":0.5867,"PEPPER":0.6784,"OZONE":0.8335,"WONTHAGGI":1.0}; // share of the way from Cowes to Wonthaggi
+          const P = P2(BUS_PATH);
+          const TRIPS = [
+            ['wd', 'COWES 5:16 WALTON 5:17 GAP 5:22 DOLPHIN 5:27 SUNDER 5:29 SURF 5:30 WOOLAMAI 5:35 FORREST 5:38 SANREMO 5:41 ANDERSON 5:51 PEPPER 5:55 OZONE 6:00 WONTHAGGI 6:09'],
+            ['wd', 'COWES 7:37 WALTON 7:38 GAP 7:43 DOLPHIN 7:48 SUNDER 7:50 SURF 7:51 WOOLAMAI 7:56 FORREST 7:59 SANREMO 8:02 ANDERSON 8:12 ANDERSON 8:14 PEPPER 8:18 OZONE 8:23 WONTHAGGI 8:32'],
+            ['wd', 'COWES 9:00 WALTON 9:09 GAP 9:30 DOLPHIN 9:36 SUNDER 9:39 SURF 9:40 WOOLAMAI 9:47 FORREST 9:50 SANREMO 10:00 ANDERSON 10:12 PEPPER 10:17 OZONE 10:22 WONTHAGGI 10:32'],
+            ['wd', 'COWES 12:19 WALTON 12:20 GAP 12:25 DOLPHIN 12:30 SUNDER 12:32 SURF 12:33 WOOLAMAI 12:38 FORREST 12:41 SANREMO 12:44 ANDERSON 12:54 ANDERSON 12:56 PEPPER 13:00 OZONE 13:05 WONTHAGGI 13:14'],
+            ['wd', 'COWES 16:19 WALTON 16:20 GAP 16:25 DOLPHIN 16:30 SUNDER 16:32 SURF 16:33 WOOLAMAI 16:38 FORREST 16:41 SANREMO 16:44 ANDERSON 16:54 ANDERSON 16:56 PEPPER 17:00 OZONE 17:05 WONTHAGGI 17:14'],
+            ['wd', 'WONTHAGGI 6:34 OZONE 6:45 PEPPER 6:50 ANDERSON 6:54 SANREMO 7:04 FORREST 7:07 WOOLAMAI 7:10 SURF 7:14 SUNDER 7:15 DOLPHIN 7:18 GAP 7:22 WALTON 7:27 COWES 7:28'],
+            ['wd', 'WONTHAGGI 10:43 OZONE 10:52 PEPPER 10:57 ANDERSON 11:01 ANDERSON 11:08 SANREMO 11:18 FORREST 11:21 WOOLAMAI 11:24 SURF 11:28 SUNDER 11:29 DOLPHIN 11:32 GAP 11:36 WALTON 11:41 COWES 11:42'],
+            ['wd', 'WONTHAGGI 13:34 OZONE 13:45 PEPPER 13:50 ANDERSON 13:53 SANREMO 14:05 FORREST 14:15 WOOLAMAI 14:18 SURF 14:28 SUNDER 14:29 DOLPHIN 14:32 GAP 14:36 WALTON 14:54 COWES 15:02'],
+            ['wd', 'WONTHAGGI 14:43 OZONE 14:52 PEPPER 14:57 ANDERSON 15:01 ANDERSON 15:08 SANREMO 15:18 FORREST 15:21 WOOLAMAI 15:24 SURF 15:28 SUNDER 15:29 DOLPHIN 15:32 GAP 15:36 WALTON 15:41 COWES 15:42'],
+            ['wd', 'WONTHAGGI 17:44 OZONE 17:53 PEPPER 17:58 ANDERSON 18:02 SANREMO 18:12 FORREST 18:15 WOOLAMAI 18:18 SURF 18:22 SUNDER 18:23 DOLPHIN 18:26 GAP 18:30 WALTON 18:35 COWES 18:36'],
+            ['wd', 'ANDERSON 19:21 SANREMO 19:31 FORREST 19:34 WOOLAMAI 19:37 SURF 19:42 SUNDER 19:43 DOLPHIN 19:46 GAP 19:50 WALTON 19:55 COWES 19:56'],
+            ['fri', 'ANDERSON 22:58 SANREMO 23:08 FORREST 23:11 WOOLAMAI 23:14 SURF 23:19 SUNDER 23:20 DOLPHIN 23:23 GAP 23:27 WALTON 23:32 COWES 23:33'],
+            ['we', 'COWES 7:34 WALTON 7:35 GAP 7:41 SANREMO 8:00 ANDERSON 8:10 WONTHAGGI 8:28'],
+            ['we', 'COWES 11:38 WALTON 11:39 GAP 11:45 SANREMO 12:04 ANDERSON 12:14 WONTHAGGI 12:33'],
+            ['we', 'COWES 14:20 WALTON 14:21 GAP 14:27 SANREMO 14:46 ANDERSON 14:56 WONTHAGGI 15:14'],
+            ['we', 'COWES 18:10 WALTON 18:11 GAP 18:17 SANREMO 18:36 ANDERSON 18:46 WONTHAGGI 19:04'],
+            ['we', 'ANDERSON 8:43 SANREMO 8:53 FORREST 8:56 WOOLAMAI 8:59 SURF 9:03 SUNDER 9:04 DOLPHIN 9:07 GAP 9:11 WALTON 9:16 COWES 9:17'],
+            ['we', 'WONTHAGGI 12:40 OZONE 12:49 PEPPER 12:54 ANDERSON 12:58 ANDERSON 13:03 SANREMO 13:13 FORREST 13:16 WOOLAMAI 13:19 SURF 13:23 SUNDER 13:24 DOLPHIN 13:27 GAP 13:31 WALTON 13:37 COWES 13:38'],
+            ['we', 'WONTHAGGI 17:14 OZONE 17:23 PEPPER 17:28 ANDERSON 17:32 SANREMO 17:42 FORREST 17:45 WOOLAMAI 17:48 SURF 17:52 SUNDER 17:53 DOLPHIN 17:56 GAP 18:00 WALTON 18:05 COWES 18:06'],
+            ['we', 'WONTHAGGI 19:25 OZONE 19:34 PEPPER 19:39 ANDERSON 19:43 ANDERSON 19:48 SANREMO 19:58 FORREST 20:01 WOOLAMAI 20:04 SURF 20:08 SUNDER 20:09 DOLPHIN 20:12 GAP 20:16 WALTON 20:22 COWES 20:23']
+          ].map(([days, s]) => { const a = s.split(' '), pts = []; for (let i = 0; i < a.length; i += 2) pts.push([BUS_STOP[a[i]] * P.len, hm(a[i + 1])]); return { days, pts }; });
+          const ART = '<path class="bhl" d="M28.6 9.4L44 6.6V13Z" fill="#fff6c2" opacity=".5"/>' +
+            '<rect x="2" y="3" width="26.5" height="8" rx="1.6" fill="#f4f4f0" stroke="#8d969b" stroke-width=".4"/><path d="M2 8.7H28.5" stroke="#78be20" stroke-width="1.4"/>' +
+            '<g class="bwin" fill="#5b7f95"><rect x="4" y="4.2" width="3.6" height="2.8" rx=".4"/><rect x="8.4" y="4.2" width="3.6" height="2.8" rx=".4"/><rect x="12.8" y="4.2" width="3.6" height="2.8" rx=".4"/>' +
+            '<rect x="17.2" y="4.2" width="3.6" height="2.8" rx=".4"/><rect x="21.6" y="4.2" width="3.2" height="2.8" rx=".4"/><path d="M25.6 4.2H27.9C28.2 4.2 28.5 4.5 28.5 4.8V7.6H25.6Z"/></g>' +
+            '<circle cx="7.5" cy="11.2" r="1.7" fill="#1a1a1a"/><circle cx="23.5" cy="11.2" r="1.7" fill="#1a1a1a"/><circle cx="7.5" cy="11.2" r=".6" fill="#999"/><circle cx="23.5" cy="11.2" r=".6" fill="#999"/>' +
+            '<circle class="bhd" cx="28.1" cy="9.7" r=".6" fill="#ffe9a0"/>';
+          const buses = [0, 1, 2].map(() => mk('bus', [30, 14], [15, 12], ART));
+          groups.push({ box: P.box.pad(0.05), ms: buses, step(dt) {
+            const w = now(), k = dayKind(w), t = w.min, lit = isNight();
+            const live = TRIPS.filter(x => (x.days === k.bus || (x.days === 'fri' && k.fri)) && t >= x.pts[0][1] - 3 && t <= x.pts[x.pts.length - 1][1] + 2).slice(0, buses.length);
+            buses.forEach((m, i) => {
+              const x = live[i];
+              if (!x) { cls(m, { gone: true, still: true }); return; }
+              const pts = x.pts, last = pts[pts.length - 1];
+              let d = pts[0][0], moving = false;
+              if (t >= last[1]) d = last[0];
+              else if (t > pts[0][1]) {
+                let j = 0;
+                while (j < pts.length - 2 && pts[j + 1][1] <= t) j++;
+                const [d0, t0] = pts[j], [d1, t1] = pts[j + 1], f = t1 > t0 ? clamp((t - t0) / (t1 - t0), 0, 1) : 1;
+                d = d0 + (d1 - d0) * f; moving = d1 !== d0;
+              }
+              const p = P.at(d), dir = last[0] > pts[0][0] ? 1 : -1;
+              m.setLatLng(p.ll);
+              cls(m, { gone: false, w: dir * p.east < 0, still: !moving || !dt, lit });
+            });
           } });
         }
 
