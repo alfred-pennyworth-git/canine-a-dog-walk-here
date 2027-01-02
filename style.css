@@ -416,7 +416,7 @@ textarea.textin { resize: vertical; min-height: 6em; }
 }
 
 /* Easter-egg critters (decoration) */
-.eggs { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 6px; margin: 2.5rem 0 .5rem; opacity: .5; }
+.eggs { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 6px; margin: 2.5rem 0 .5rem; }
 .eggs .critter { display: inline-block; height: 18px; }
 .eggs .critter svg { filter: none; }
 .critter { pointer-events: none; }
