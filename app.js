@@ -2094,6 +2094,25 @@
           }
         }
 
+        // The Victorian Desalination Plant at Williamsons Beach, Wonthaggi, and the tunnels you never see: a 1.2 km
+        // intake and a 1.5 km outlet, drawn to scale from the plant's southern edge out under the seabed (lengths from
+        // the Victorian Government and AquaSure; the heads are about 500 m apart; directions are approximate). The
+        // first 740 m is the mapped adit to the shore (OpenStreetMap). Sea water flows in along one and brine out the other.
+        {
+          const START = [-38.59043, 145.52275], k = kOf(START[0]);
+          const end = (deg, len) => [START[0] + len * Math.cos(deg * Math.PI / 180) / M, START[1] + len * Math.sin(deg * Math.PI / 180) / (M * k)];
+          const A = end(227, 1200), B = end(244, 1500);
+          const line = (to, cl) => L.polyline([START, to], { interactive: false, className: 'desal ' + cl, weight: 3, opacity: .9, dashArray: '2 7', lineCap: 'round' });
+          const tag = (txt, w) => '<text x="2" y="10" font-size="9.5" font-weight="700" fill="#0d4f78" stroke="#fff" stroke-width="1.6" paint-order="stroke" font-family="sans-serif">' + txt + '</text>';
+          const head = (p, txt, inflow) => mkMarker('desalhead', [110, 30], [8, 22], tag(txt) +
+            '<circle cx="8" cy="22" r="3.2" fill="#2b7fb0" stroke="#fff" stroke-width=".8"/>' + (inflow ? '<path d="M4.4 22H11.6M6 19.6V24.4M10 19.6V24.4" stroke="#fff" stroke-width=".6"/>' :
+              '<path d="M8 18.8V15M5.2 19.8L2.6 17M10.8 19.8L13.4 17" stroke="#2b7fb0" stroke-width="1" stroke-linecap="round"/>')).setLatLng(p);
+          const intake = head(A, 'intake 1.2 km', true), outlet = head(B, 'outlet 1.5 km', false);
+          const plant = mkMarker('desalplant', [130, 20], [65, 17], '<text x="65" y="10" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0d4f78" stroke="#fff" stroke-width=".9" paint-order="stroke" font-family="sans-serif">desalination plant</text>' +
+            '<path d="M59 16.4q6-2 12 0" stroke="#2b7fb0" stroke-width="1" fill="none"/>').setLatLng([-38.5885, 145.5247]);
+          groups.push({ box: L.latLngBounds([START, A, B, [-38.5866, 145.5273]]).pad(0.3), ms: [line(A, 'in'), line(B, 'out'), intake, outlet, plant], step() {} });
+        }
+
         // Grey mangroves (OSM mangrove wetlands around Western Port) that follow the real tide at Corinella: at low tide
         // mud and the pencil-like breathing roots show, at high tide the water stands round the trunks.
         {
