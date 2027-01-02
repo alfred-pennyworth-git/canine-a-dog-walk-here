@@ -138,9 +138,9 @@
   };
   applySize();
 
-  // light by default; the button steps to dark, then same-as-phone, then day and night (dark from sunset to sunrise)
-  const THEMES = ['light', 'dark', 'auto', 'sun'];
-  let theme = THEMES.includes(store.get('theme')) ? store.get('theme') : 'light';
+  // day and night by default (dark from sunset to sunrise); the button steps on to light, dark, then same-as-phone
+  const THEMES = ['sun', 'light', 'dark', 'auto'];
+  let theme = THEMES.includes(store.get('theme')) ? store.get('theme') : 'sun';
   // Sunrise and sunset over Bass Coast (about 38.5 S, 145.4 E), from the sunrise equation; no network needed.
   const sunTimes = day => { // day: whole days since 1 Jan 2000 12:00 UTC
     const rad = Math.PI / 180, lat = -38.5 * rad, lng = 145.4;
