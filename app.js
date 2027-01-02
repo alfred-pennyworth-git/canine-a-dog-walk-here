@@ -2264,8 +2264,8 @@
       // hidden in plain sight: one tiny picture of each easter-egg animal, no words
       `<p class="eggs" aria-hidden="true">${eggArt.map(e => `<span class="critter ${e.kind} still${e.kind === 'whale' ? ' swim' : ''}" style="width:${(18 * e.w / e.h).toFixed(1)}px">${e.svg}</span>`).join('')}</p>` +
       // Acknowledgement of Country, the last thing on the page
-      '<p class="ack"><svg class="aflag" viewBox="0 0 40 20" role="img" aria-label="Aboriginal flag"><rect width="40" height="10" fill="#000"/><rect y="10" width="40" height="10" fill="#c8102e"/><circle cx="20" cy="10" r="5" fill="#ffd100"/></svg>' +
-      '<span>Canine a Dog Walk Here? acknowledges the Bunurong people, the Traditional Owners of the lands and waters of Bass Coast and Millowl (Phillip Island), and pays respect to their Elders past and present.</span></p>';
+      '<div class="ack"><p>Canine a Dog Walk Here? acknowledges the Bunurong people, the Traditional Owners of the lands and waters of Bass Coast and Millowl (Phillip Island), and pays respect to their Elders past and present.</p>' +
+      '<p class="flags"><svg class="aflag" viewBox="0 0 40 20" role="img" aria-label="Aboriginal flag"><rect width="40" height="10" fill="#000"/><rect y="10" width="40" height="10" fill="#c8102e"/><circle cx="20" cy="10" r="5" fill="#ffd100"/></svg></p></div>';
   }
   let page = null, vetLayer = null;
   const PAGES = { snake: snakePage, vets: vetsPage, access: accessPage, about: aboutPage, suggest: suggestPage, alerts: alertsPage };
