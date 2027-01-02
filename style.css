@@ -643,4 +643,19 @@ textarea.textin { resize: vertical; min-height: 6em; }
 .bus.lit .bhl { display: inline; }
 .bus.lit .bwin { fill: #ffe08a; }
 .night .leaflet-marker-pane .ferry.lit svg, .night .leaflet-marker-pane .bus.lit svg { filter: drop-shadow(0 0 3px #ffe08a); }
+.paradelight svg { overflow: visible; }
+.paradelight .lg { opacity: 0; transition: opacity 2s; }
+.paradelight.lit .lg { opacity: .3; }
+.paradelight.lit .lh { fill: #ffe2a0; }
+.night .leaflet-marker-pane .paradelight.lit svg { filter: drop-shadow(0 0 4px #ffcf7a); }
+.fisher svg { overflow: visible; filter: drop-shadow(0 0 1px rgba(255,255,255,.8)); transition: opacity 1s; }
+.fisher.gone svg, .pelican.gone svg { opacity: 0; }
+.pelican svg { transition: opacity 1.5s; }
+.fisher:not(.still) svg { animation: rock .35s ease-in-out infinite alternate; }
+.fisher .farm { transform-origin: 9.4px 9.6px; }
+.fisher.throw .farm { animation: throwarm 2.4s ease-in-out infinite; }
+.fisher .fsh { opacity: 0; }
+.fisher.throw .fsh { animation: fishfly 2.4s ease-out infinite; }
+@keyframes throwarm { 0%, 55%, 100% { transform: rotate(0); } 68% { transform: rotate(-120deg); } 80% { transform: rotate(25deg); } }
+@keyframes fishfly { 0%, 74% { opacity: 0; transform: translate(0, 0); } 76% { opacity: 1; transform: translate(-2px, -9px); } 86% { opacity: 1; transform: translate(8px, -11px); } 98% { opacity: 1; transform: translate(16px, -2px); } 100% { opacity: 0; transform: translate(16px, -2px); } }
 @media (prefers-reduced-motion: reduce) { .critter * { animation: none !important; } }

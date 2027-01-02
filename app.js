@@ -863,6 +863,12 @@
       } });
     }
 
+    // The Penguin Parade, on time: the raft gathers offshore from 45 minutes before sunset, penguins come ashore
+    // from 10 minutes after sunset for about an hour and a half, and the viewing area's low lights are on meanwhile.
+    const parade = () => {
+      const t = Date.now(), day = Math.round((t - Date.UTC(2000, 0, 1, 12)) / 864e5), m = (t - sunTimes(day)[1]) / 60000;
+      return { raft: m >= -45 && m <= 100, land: m >= 10 && m <= 100, lights: m >= 0 && m <= 110 };
+    };
     // Little penguins at Summerland Beach: a group surfaces in the wash, hesitates, then waddles up to the dunes
     // in stops and starts, bunching up whenever they stop. Then the next group lands.
     {
@@ -876,16 +882,19 @@
         '<path d="M4 7.5C2.8 9 2.4 10.6 2.6 12" stroke="#34465f" stroke-width="1.3" fill="none" stroke-linecap="round"/>' +
         '<path d="M8.6 3.6L10.8 4.2L8.7 4.8Z" fill="#222"/><circle cx="7.6" cy="3.7" r=".45" fill="#ddd"/><circle cx="7.6" cy="3.7" r=".22" fill="#111"/></g>';
       const pens = Array.from({ length: 6 }, () => ({ m: mk('penguin', [12, 16], [6, 15], PENGUIN), f: 0, lag: 0, face: 1, on: false }));
-      let s = 'halt', t = rnd(1, 3), U = rnd(0.2, 0.5);
+      const LIGHT = '<circle class="lg" cx="4" cy="3" r="3.4" fill="#ffcf7a"/><path d="M4 10V3.6" stroke="#5d6a70" stroke-width="1.2"/><rect x="2.6" y="2" width="2.8" height="1.8" rx=".5" class="lh" fill="#8d969b"/>';
+      const lamps = [0.15, 0.35, 0.55, 0.75, 0.92].map(f => { const m = mk('paradelight', [8, 10], [4, 10], LIGHT); m.setLatLng(dune.at(f * dune.len, -6).ll); return m; });
+      let s = parade().land ? 'halt' : 'gap', t = rnd(1, 3), U = rnd(0.2, 0.5), pr = parade(), prT = 0;
       const land = () => {
         const f0 = rnd(0.1, 0.9), n = 3 + Math.floor(Math.random() * 4);
         pens.forEach((p, i) => { p.on = i < n; p.f = clamp(f0 + rnd(-0.04, 0.04), 0, 1); p.lag = rnd(0, 0.08); p.face = Math.random() < 0.5 ? 1 : -1; });
       };
       land();
-      groups.push({ box: shore.box.extend(dune.box), ms: pens.map(p => p.m), step(dt) {
-        t -= dt;
+      groups.push({ box: shore.box.extend(dune.box), ms: pens.map(p => p.m).concat(lamps), step(dt) {
+        t -= dt; prT -= dt;
+        if (prT <= 0 || !dt) { pr = parade(); prT = 5; lamps.forEach(m => cls(m, { lit: pr.lights, still: true })); }
         if (t <= 0 && dt) {
-          if (s === 'gap') { s = 'land'; t = rnd(2, 5); U = 0; land(); }
+          if (s === 'gap') { if (pr.land) { s = 'land'; t = rnd(2, 5); U = 0; land(); } else t = 10; }
           else if (s === 'land' || s === 'halt') { s = 'walk'; t = rnd(1.5, 4); }
           else { s = 'halt'; t = rnd(1, 3); }
         }
@@ -939,6 +948,61 @@
       } });
     }
 
+    // Pelican feeding at the San Remo co-op, every day at noon for half an hour: a fisherman comes out with a bucket
+    // and throws fish, and more pelicans come in off the water to crowd round him, gaping for a catch.
+    {
+      const FEED = [-38.5208, 145.3646], COOP = [-38.52101, 145.36465], k = Math.cos(FEED[0] * Math.PI / 180);
+      const fmt = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Melbourne', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' });
+      let at = -1e9, base = 0;
+      const clockMin = () => { // minutes past midnight, Melbourne time
+        const t = Date.now();
+        if (Math.abs(t - at) > 5000) { const p = Object.fromEntries(fmt.formatToParts(new Date(t)).map(x => [x.type, x.value])); base = +p.hour * 60 + +p.minute + +p.second / 60; at = t; }
+        return base + (t - at) / 60000;
+      };
+      const PEL = '<ellipse cx="11" cy="21" rx="7" ry="1.1" fill="#000" opacity=".22"/><g class="pe">' +
+        '<path d="M9 15.5L8.5 20.8M12 15.5L12.5 20.8" stroke="#8d949a" stroke-width="1.2" stroke-linecap="round"/>' +
+        '<path d="M2 11C1.5 7.5 5 5.5 10 6C13.5 6.4 15 8.5 14.5 11.5C14 14.5 11 16 7.5 15.8C4.5 15.6 2.3 14 2 11Z" fill="#f6f6f2"/>' +
+        '<path d="M2 10.5C2.6 8 5.5 6.8 9 7.3C10 9.5 8 11.5 4.5 12.5C3 12.4 2.2 11.8 2 10.5Z" fill="#1d1d1d"/><path d="M.8 10.8L2.4 10.2L2.6 12Z" fill="#f6f6f2"/>' +
+        '<g class="ph"><path d="M12.5 8C13 5 13 3 14.5 2C16 1.2 17.4 2 17.2 3.4C17 4.3 15.8 4.6 15.2 5.6C14.6 7 14.8 8.6 14 10Z" fill="#f6f6f2"/>' +
+        '<path d="M16.6 2.6L23.5 5.2L23.6 5.8L16.8 4.2Z" fill="#efc59a"/><path class="pouch" d="M16.8 4.2L23.6 5.8C21 6.6 18.5 6.2 16.8 4.9Z" fill="#f2ad80"/>' +
+        '<circle cx="16" cy="2.9" r=".55" fill="#111"/></g></g>';
+      const FISHER = '<ellipse cx="7" cy="23.2" rx="4" ry=".8" fill="#000" opacity=".22"/>' +
+        '<path d="M5.8 15.5L5.4 22.6M8.2 15.5L8.6 22.6" stroke="#f2b705" stroke-width="1.8" stroke-linecap="round"/><path d="M4.4 22.8H6.4M7.8 22.8H9.8" stroke="#1d1d1d" stroke-width="1.2" stroke-linecap="round"/>' +
+        '<rect x="4.4" y="8" width="5.2" height="8.4" rx="1.4" fill="#f2b705"/><path d="M5.6 8.2H8.4V10.6H5.6Z" fill="#2c4a6e"/>' +
+        '<path d="M4.4 9.6L3.3 13" stroke="#f2b705" stroke-width="1.1" stroke-linecap="round"/><path d="M2.2 13.2H4.6L4.2 16.2H2.6Z" fill="#c9ccd0"/>' +
+        '<circle cx="7" cy="5.6" r="2" fill="#e8b58f"/><path d="M4.9 5C5 3.4 6 2.8 7.2 2.8C8.4 2.8 9.2 3.6 9.2 4.8L10.6 5.1L9.2 5.4H4.9Z" fill="#1f3b5a"/>' +
+        '<g class="farm"><path d="M9.4 9.6L11.6 12.2" stroke="#f2b705" stroke-width="1.2" stroke-linecap="round"/><circle cx="11.7" cy="12.3" r=".6" fill="#e8b58f"/></g>' +
+        '<ellipse class="fsh" cx="12.2" cy="11.8" rx="1.3" ry=".45" fill="#c7d3dc"/>';
+      const man = mk('fisher', [14, 24], [7, 23], FISHER);
+      const SLOTS = [[-5, 3], [-3, 5], [0, 6.5], [3, 5], [5, 3], [6.5, 0.5]];
+      const crowd = SLOTS.map(([e, n], i) => ({ m: mk('pelican', [24, 22], [11, 21], PEL), sy: FEED[0] + n / M, sx: FEED[1] + e / (M * k),
+        oy: FEED[0] + (40 + i * 4) / M, ox: FEED[1] + (i - 2.5) * 7 / (M * k), y: 0, x: 0, s: 'away', t: 0, g: 0, face: e < 0 ? 1 : -1 }));
+      const toward = (b, ty, tx, v, dt) => {
+        const dn = (ty - b.y) * M, de = (tx - b.x) * M * k, d = Math.hypot(dn, de);
+        if (d < 0.4) return true;
+        const st = Math.min(d, v * dt); b.y += dn / d * st / M; b.x += de / d * st / (M * k); if (Math.abs(de) > 0.1) b.face = de < 0 ? -1 : 1;
+        return false;
+      };
+      groups.push({ box: L.latLngBounds([FEED, COOP]).pad(1), ms: [man, ...crowd.map(b => b.m)], step(dt) {
+        const mm = clockMin(), present = mm >= 715 && mm < 755, feeding = mm >= 720 && mm < 750;
+        // the fisherman walks out from the co-op at 11:58 and back at 12:30
+        const manOn = mm >= 718 && mm < 751, f = mm < 719 ? mm - 718 : mm >= 750 ? 751 - mm : 1;
+        man.setLatLng([COOP[0] + (FEED[0] - 2 / M - COOP[0]) * clamp(f, 0, 1), COOP[1] + (FEED[1] - COOP[1]) * clamp(f, 0, 1)]);
+        cls(man, { gone: !manOn, still: !dt || f >= 1, throw: feeding && !!dt, w: false });
+        for (const b of crowd) {
+          if (present && b.s === 'away') { b.s = 'arrive'; b.y = b.oy; b.x = b.ox; b.t = rnd(0, 90); }
+          if (!present && (b.s === 'arrive' || b.s === 'crowd')) b.s = 'leave';
+          if (!dt && present) { b.s = 'crowd'; b.y = b.sy; b.x = b.sx; }
+          let moving = false;
+          if (b.s === 'arrive') { if (b.t > 0) b.t -= dt; else { moving = true; if (toward(b, b.sy, b.sx, 1.3, dt)) b.s = 'crowd'; } }
+          else if (b.s === 'leave') { moving = true; if (toward(b, b.oy, b.ox, 1.3, dt)) b.s = 'away'; }
+          else if (b.s === 'crowd') { b.face = b.x < FEED[1] ? 1 : -1; b.g -= dt; if (feeding && b.g <= 0 && Math.random() < dt * 0.5) b.g = rnd(0.6, 1.4); }
+          if (b.s !== 'away') b.m.setLatLng([b.y, b.x]);
+          cls(b.m, { gone: b.s === 'away' || (b.s === 'arrive' && b.t > 0), still: !moving || !dt, gape: b.s === 'crowd' && b.g > 0, w: b.face < 0 });
+        }
+      } });
+    }
+
     // A pair of Cape Barren geese on the grass at Coghlan Rd and Ellen Rd, Cowes: grazing in slow steps with
     // heads down, heads up to look around, a walk to stay by each other, and the odd honk (the other looks up).
     {
@@ -986,10 +1050,12 @@
       const SWIM = '<g class="sw"><path d="M1.5 5.2C2 3.6 4.5 3 7.5 3.3C9 3.4 10 3.8 10.6 4.4C10.8 3 11.6 2 12.6 2.2C13.4 2.4 13.5 3.3 13 3.9L13.9 4.2L12.9 4.5C12.5 5.2 11.5 5.6 10.5 5.7C8 6.2 4 6.2 1.5 5.2Z" fill="#3b506c"/>' +
         '<path d="M3 5.3C6 5.8 9 5.6 10.8 5.3" stroke="#e8eef0" stroke-width=".6" fill="none" opacity=".8"/><circle cx="12.5" cy="2.9" r=".25" fill="#ddd"/></g>' +
         '<path d="M0 6.4Q3.5 5.6 7 6.4T14 6.4" stroke="#fff" stroke-width=".6" fill="none" opacity=".7"/>';
-      let cx = 0, cdir = 1;
+      let cx = 0, cdir = 1, pr = parade(), prT = 0;
       const raft = Array.from({ length: 8 }, (_, i) => ({ m: mk('swimmer d' + (i % 4), [14, 8], [7, 5], SWIM),
         e: rnd(-15, 15), n: rnd(-8, 8), t: rnd(2, 10), down: false, face: Math.random() < 0.5 ? 1 : -1 }));
       groups.push({ box: L.latLngBounds([[C[0] - 2e-4, C[1] - 4e-4], [C[0] + 2e-4, C[1] + 4e-4]]), ms: raft.map(b => b.m), step(dt) {
+        prT -= dt;
+        if (prT <= 0 || !dt) { pr = parade(); prT = 5; }
         cx += cdir * 0.4 * dt; // the raft drifts along the beach
         if (Math.abs(cx) > 40) cdir = cx > 0 ? -1 : 1;
         for (const b of raft) {
@@ -1000,7 +1066,7 @@
           }
           b.e += b.face * 0.15 * dt; // paddling slowly
           b.m.setLatLng([C[0] + b.n / M, C[1] + (cx + b.e) / (M * k)]);
-          cls(b.m, { w: b.face < 0, gone: b.down, still: !dt });
+          cls(b.m, { w: b.face < 0, gone: b.down || !pr.raft, still: !dt });
         }
       } });
     }
@@ -1430,7 +1496,7 @@
           } });
         }
 
-        // Grazing animals (used for the Churchill Island Highland cattle and Clydesdales, and the curlews):
+        // Grazing animals (used for the Churchill Island Highland cattle and the curlews):
         // stand, graze or probe head down, a few slow steps, always near home.
         const grazers = (kind, n, home, radius, size, anchor, html, speed, downState) => {
           const k = kOf(home[0]);
@@ -1465,16 +1531,6 @@
           '<g class="gh2"><path d="M16.5 6.2C18 4.8 20.5 4.8 21.8 6.2L22.6 9C22.4 10.2 21 10.6 19.8 10.3L17.4 9.4Z" fill="#c06c2e"/><ellipse cx="22.2" cy="9.2" rx="1.1" ry=".8" fill="#4a2a18"/>' +
           '<path d="M17.2 5.8C18.6 7.2 20.6 7.4 22 6.6C20.8 5.6 18.6 5 17.2 5.8Z" fill="#d88a4a"/>' +
           '<path d="M18.6 5.4C17.4 4 16.6 2.4 17.4 1.2M20.8 5.6C22.4 4.6 23.4 3 23 1.6" stroke="#efe2c4" stroke-width="1" fill="none" stroke-linecap="round"/></g>', 0.6, 'graze');
-        grazers('clydesdale', 2, [-38.5003, 145.3371], 25, [26, 22], [13, 21],
-          '<ellipse cx="13" cy="21.2" rx="9" ry="1" fill="#000" opacity=".2"/><g class="cl2"><path d="M6.5 13V19.5M17.5 13V19.5" stroke="#4e2c17" stroke-width="2" stroke-linecap="round"/>' +
-          '<path d="M6.5 18.5V20.6M17.5 18.5V20.6" stroke="#f4f1ea" stroke-width="2.8" stroke-linecap="round"/></g>' +
-          '<path class="ct" d="M3.5 9C2 10 1.3 12.5 1.6 15" stroke="#1d1410" stroke-width="1.6" fill="none" stroke-linecap="round"/>' +
-          '<path d="M3.5 10C3.3 7.2 6 6 10.5 6C15 6 18.5 6.6 19.5 8.8L19.2 13C17 14.6 8 14.8 4.8 13.6C3.9 12.6 3.6 11.4 3.5 10Z" fill="#6b3f22"/>' +
-          '<g class="cl2"><path d="M8.5 13.2V19.5M19 13V19.5" stroke="#5c341c" stroke-width="2.2" stroke-linecap="round"/><path d="M8.5 18.2V20.6M19 18.2V20.6" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>' +
-          '<g class="gh2"><path d="M17.5 8.2C18.5 5.5 19.5 3.2 21.2 2.4C22.6 2 23.4 2.8 23.6 4L25 8.2C25.2 9.2 24.4 9.8 23.4 9.5L21.6 7.2C20.8 8.4 20 9.6 19.4 10.8Z" fill="#6b3f22"/>' +
-          '<path d="M17.8 7.8C18.6 5.2 19.8 3 21 2.5L20.2 4.5C19.6 6 19 7.4 18.6 8.6Z" fill="#1d1410"/><path d="M23.2 3.6L24.6 8.2" stroke="#fff" stroke-width=".8" stroke-linecap="round"/>' +
-          '<path d="M21.2 2.5L21.6 1.2L22.3 2.3Z" fill="#5c341c"/><circle cx="22.4" cy="4" r=".35" fill="#000"/></g>', 0.8, 'graze');
-
         // Eastern curlews on the Rhyll Inlet mudflats: slow steps, probing deep with that long curved bill.
         grazers('curlew', 5, [-38.4566, 145.3031], 40, [18, 14], [7, 13],
           '<ellipse cx="7" cy="13.3" rx="4" ry=".7" fill="#000" opacity=".2"/><g class="cl2"><path d="M6 9L5.4 13M8 9L8.6 13" stroke="#6f7478" stroke-width=".8" stroke-linecap="round"/></g>' +
