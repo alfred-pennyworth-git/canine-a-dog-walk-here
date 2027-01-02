@@ -538,4 +538,8 @@ textarea.textin { resize: vertical; min-height: 6em; }
 .crayfish.pick .cc { animation: pick .3s ease-in-out infinite alternate; }
 @keyframes sway { from { transform: rotate(-10deg); } to { transform: rotate(8deg); } }
 @keyframes pick { to { transform: rotate(18deg); } }
+.shark svg { transition: opacity 1.2s; }
+.shark.gone svg { opacity: 0; }
+.shark .fw { animation: wake .8s ease-in-out infinite alternate; }
+@keyframes wake { to { transform: translateX(-.8px); opacity: .5; } }
 @media (prefers-reduced-motion: reduce) { .critter * { animation: none !important; } }

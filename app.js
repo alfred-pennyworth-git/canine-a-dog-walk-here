@@ -1090,7 +1090,7 @@
       } });
     }
 
-    // ---- more easter eggs: motorcycles, whales, seals, an echidna, koalas, crayfish, purple swamphens
+    // ---- more easter eggs: motorcycles, whales, seals, an echidna, koalas, crayfish, sharks, purple swamphens
     const pip = (ring, y, x) => {
       let r = false;
       for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -1329,6 +1329,31 @@
             const p = P.at(b.d, b.off);
             b.m.setLatLng(p.ll);
             cls(b.m, { w: b.dir * p.east < 0, still: (b.s !== 'walk' && b.s !== 'flip') || !dt, pick: b.s === 'pick' && !!dt });
+          }
+        } });
+      }
+
+      // Great white sharks off the Nobbies, where they hunt the fur seals of Seal Rocks: slow wandering loops,
+      // the dorsal fin cutting the surface with a small wake, long spells out of sight, and the odd sudden burst.
+      {
+        const C = [-38.5240, 145.1115], k = Math.cos(C[0] * Math.PI / 180);
+        const FIN = '<path class="fw" d="M0 7.2L5.5 6.2M0 5.4L5.5 6.2" stroke="#fff" stroke-width=".6" fill="none" opacity=".8"/>' +
+          '<path d="M5 7L9.6 .6C10.2 .2 10.6 .5 10.5 1.2L11.2 7Z" fill="#56626b"/><path d="M9.6 .6L11.2 7H10.2L9.9 1.4Z" fill="#8c979e"/>' +
+          '<path d="M1.5 7L2.4 4.6L3.2 7Z" fill="#56626b"/><path d="M1 7.4Q8 6.6 16 7.4" stroke="#fff" stroke-width=".6" fill="none" opacity=".75"/>';
+        const sharks = Array.from({ length: 2 }, () => ({ m: mk('shark', [16, 8], [8, 7], FIN), n: rnd(-120, 120), e: rnd(-150, 150), h: rnd(0, Math.PI * 2),
+          s: 'under', t: rnd(1, 8), burst: 0 }));
+        groups.push({ box: L.latLngBounds([[C[0] - 0.003, C[1] - 0.004], [C[0] + 0.003, C[1] + 0.004]]), ms: sharks.map(b => b.m), step(dt) {
+          for (const b of sharks) {
+            b.t -= dt;
+            if (b.t <= 0 && dt) { b.s = b.s === 'fin' ? 'under' : 'fin'; b.t = b.s === 'fin' ? rnd(6, 15) : rnd(5, 18); }
+            if (dt && b.burst <= 0 && Math.random() < dt / 45) b.burst = 1.5;
+            b.burst -= dt;
+            const far = Math.hypot(b.n, b.e) > 240, home = Math.atan2(-b.n, -b.e);
+            b.h += (far ? Math.atan2(Math.sin(home - b.h), Math.cos(home - b.h)) * 0.5 : rnd(-0.35, 0.35)) * dt; // wander, turn back if too far
+            const sp = b.burst > 0 ? 9 : 3;
+            b.e += Math.cos(b.h) * sp * dt; b.n += Math.sin(b.h) * sp * dt;
+            b.m.setLatLng([C[0] + b.n / M, C[1] + b.e / (M * k)]);
+            cls(b.m, { w: Math.cos(b.h) < 0, gone: b.s === 'under', still: !dt });
           }
         } });
       }
