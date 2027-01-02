@@ -281,7 +281,7 @@ button.link { font: inherit; font-weight: 800; border: 0; background: none; colo
 footer { font-size: .82rem; color: var(--muted); padding: 18px 2px 8px; }
 footer p { margin: 0 0 8px; }
 footer .signwins, #detail .signwins { margin: 1.2em 0 8px; font-size: 1rem; color: var(--warn-red); }
-.ack { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 14px; font-size: .95em; line-height: 1.45; }
+.ack { display: flex; gap: 10px; align-items: flex-start; margin: 16px 0 8px; font-size: .95em; line-height: 1.45; }
 .ack .aflag { flex: none; width: 36px; height: 18px; margin-top: 3px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(127,127,127,.35); }
 .pledge { margin: 4px 0 14px; padding: 10px 12px; border-radius: 12px; background: var(--town-bg); border: 1.5px solid var(--town-line);
   color: var(--town-ink); font-weight: 800; line-height: 1.35; }
