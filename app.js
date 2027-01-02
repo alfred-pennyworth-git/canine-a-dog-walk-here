@@ -76,6 +76,7 @@
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
     moon: '<path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>',
     auto: '<path d="M12 2v2"/><path d="M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715"/><path d="M16 12a4 4 0 0 0-4-4"/><path d="m19 5-1.256 1.256"/><path d="M20 12h2"/>',
+    sunset: '<path d="M12 10V2"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="m16 6-4 4-4-4"/><path d="M16 18a4 4 0 0 0-8 0"/>',
     text: '<path d="m15 16 2.536-7.328a1.02 1.02 1 0 1 1.928 0L22 16"/><path d="M15.697 14h5.606"/><path d="m2 16 4.039-9.69a.5.5 0 0 1 .923 0L11 16"/><path d="M3.304 13h6.392"/>',
     back: '<path d="m15 18-6-6 6-6"/>',
     calendar: '<path d="M16 2v3"/><path d="M17 15.5v1.7l1 .625"/><path d="M21 8.936V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.935"/><path d="M3 9h9.873"/><path d="M8 2v3"/><circle cx="17" cy="17" r="5"/>',
@@ -137,26 +138,46 @@
   };
   applySize();
 
-  const THEMES = ['light', 'dark', 'auto']; // light by default; the button steps to dark, then same-as-phone
+  // light by default; the button steps to dark, then same-as-phone, then day and night (dark from sunset to sunrise)
+  const THEMES = ['light', 'dark', 'auto', 'sun'];
   let theme = THEMES.includes(store.get('theme')) ? store.get('theme') : 'light';
-  const isDark = () => theme === 'dark' || (theme === 'auto' && darkPref.matches);
+  // Sunrise and sunset over Bass Coast (about 38.5 S, 145.4 E), from the sunrise equation; no network needed.
+  const sunTimes = day => { // day: whole days since 1 Jan 2000 12:00 UTC
+    const rad = Math.PI / 180, lat = -38.5 * rad, lng = 145.4;
+    const J = day - lng / 360, M = ((357.5291 + 0.98560028 * J) % 360) * rad;
+    const C = 1.9148 * Math.sin(M) + 0.02 * Math.sin(2 * M) + 0.0003 * Math.sin(3 * M);
+    const lam = ((M / rad + C + 180 + 102.9372) % 360) * rad;
+    const noon = J + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * lam), dec = Math.asin(Math.sin(lam) * Math.sin(23.44 * rad));
+    const w = Math.acos((Math.sin(-0.833 * rad) - Math.sin(lat) * Math.sin(dec)) / (Math.cos(lat) * Math.cos(dec))) / rad / 360;
+    const J2000 = Date.UTC(2000, 0, 1, 12);
+    return [J2000 + (noon - w) * 864e5, J2000 + (noon + w) * 864e5];
+  };
+  const isNight = (t = Date.now()) => {
+    const day = Math.round((t - Date.UTC(2000, 0, 1, 12)) / 864e5);
+    return ![day - 1, day, day + 1].some(d => { const [rise, set] = sunTimes(d); return t >= rise && t < set; });
+  };
+  const isDark = () => theme === 'dark' || (theme === 'auto' && darkPref.matches) || (theme === 'sun' && isNight());
+  const THEME_NAME = { light: 'light', dark: 'dark', auto: 'same as phone', sun: 'day and night (dark from sunset)' };
   let colour = {};
   function applyTheme() {
-    if (theme === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = theme;
+    if (theme === 'auto') delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = theme === 'sun' ? (isNight() ? 'dark' : 'light') : theme;
     const css = getComputedStyle(document.documentElement);
     colour = Object.fromEntries(['off', 'on', 'no', 'ask', 'casing', 'brand-2'].map(k => [k, css.getPropertyValue('--' + k).trim()]));
     const b = $('theme');
-    b.innerHTML = svg(theme === 'auto' ? 'auto' : theme === 'dark' ? 'moon' : 'sun');
-    b.setAttribute('aria-label', `Colours: ${theme === 'auto' ? 'same as phone' : theme}. Change`);
+    b.innerHTML = svg(theme === 'auto' ? 'auto' : theme === 'sun' ? 'sunset' : theme === 'dark' ? 'moon' : 'sun');
+    b.setAttribute('aria-label', `Colours: ${THEME_NAME[theme]}. Change`);
     b.title = 'Light or dark';
     document.querySelector('meta[name="theme-color"]').content = isDark() ? '#0a3c42' : '#0e5c63';
   }
   $('theme').onclick = () => {
-    theme = THEMES[(THEMES.indexOf(theme) + 1) % 3]; store.set('theme', theme);
+    theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]; store.set('theme', theme);
     applyTheme(); setBase(); repaintAll();
-    say(`Colours: ${theme === 'auto' ? 'same as phone' : theme}`);
+    say(`Colours: ${THEME_NAME[theme]}`);
   };
   darkPref.addEventListener('change', () => { if (theme === 'auto') { applyTheme(); setBase(); repaintAll(); } });
+  let wasNight = isNight(); // day and night: switch over at sunrise and sunset
+  setInterval(() => { const n = isNight(); if (n !== wasNight) { wasNight = n; if (theme === 'sun') { applyTheme(); setBase(); repaintAll(); } } }, 60000);
   applyTheme();
 
   // ---- map
@@ -1590,6 +1611,61 @@
           } });
         }
 
+        // Lights you can see from afar at night: in dark mode these show from zoom 12 (like the flare seen from
+        // Cowes), otherwise only close up like the rest.
+        const farAtNight = () => isDark() ? 12 : 16;
+
+        // An LPG tanker at the Esso Long Island Point jetty, Hastings: moored loading a while, then out down the
+        // channel until it fades into the distance; later a tanker comes back in and berths.
+        {
+          const P = P2([[-38.3074, 145.2293], [-38.3110, 145.2315], [-38.3200, 145.2330], [-38.3320, 145.2320], [-38.3440, 145.2300]]);
+          const TANKER = '<path class="twk" d="M0 12.6Q6 11.6 12 12.8" stroke="#fff" stroke-width="1" fill="none" opacity=".85"/>' +
+            '<path d="M2 8.6H38L35.5 12.6H4.5Z" fill="#8a1c1c"/><path d="M2 8.6H38L37.6 9.6H2.4Z" fill="#1b1b1b"/>' +
+            '<g fill="#e9e6dd" stroke="#9c988c" stroke-width=".3"><circle cx="12" cy="7.2" r="2.6"/><circle cx="18.5" cy="7.2" r="2.6"/><circle cx="25" cy="7.2" r="2.6"/></g>' +
+            '<path d="M29.5 8.6V4.2H35V8.6Z" fill="#f4f4f0"/><path d="M30.2 5H34.3" stroke="#2b5f8a" stroke-width=".8"/><path d="M32 4.2V1.6H33V4.2Z" fill="#333"/>' +
+            '<path d="M1 13.2Q20 12.3 40 13.2" stroke="#fff" stroke-width=".6" fill="none" opacity=".7"/>';
+          const m = mk('tanker', [40, 14], [20, 12], TANKER);
+          let d = 0, s = 'moored', t = rnd(30, 90), sp = 0;
+          groups.push({ box: P.box.pad(0.2), minZoom: () => 14, ms: [m], step(dt) {
+            t -= dt;
+            if (t <= 0 && dt) { if (s === 'moored') s = 'out'; else if (s === 'away') { s = 'in'; d = P.len; sp = 4; } }
+            if (s === 'out') { sp = Math.min(5, sp + 0.15 * dt); d += sp * dt; if (d >= P.len) { d = P.len; s = 'away'; t = rnd(40, 90); sp = 0; } }
+            if (s === 'in') { sp = Math.max(0.5, Math.min(4, d * 0.02)); d -= sp * dt; if (d <= 0) { d = 0; s = 'moored'; t = rnd(60, 150); } }
+            const p = P.at(d);
+            m.setLatLng(p.ll);
+            cls(m, { w: (s === 'in' ? -1 : 1) * p.east < 0, still: s === 'moored' || s === 'away' || !dt, gone: s === 'away' });
+          } });
+        }
+
+        // The flare on the Esso stack at Long Island Point: flickering away, now and then a big flare-up.
+        // In dark mode it glows and can be seen from across the bay.
+        {
+          const FLARE = '<circle class="fglow" cx="7" cy="9" r="6.5" fill="#ff9a2f"/>' +
+            '<path d="M6.2 39V14.5H7.8V39Z" fill="#9aa0a6"/><path d="M6.2 20H7.8M6.2 26H7.8M6.2 32H7.8" stroke="#6f767c" stroke-width=".5"/>' +
+            '<path d="M5.6 14.6H8.4V13.6H5.6Z" fill="#6f767c"/>' +
+            '<g class="ff"><path d="M7 13.6C4.6 10.8 5.2 7.6 7 3.6C8.8 7.6 9.4 10.8 7 13.6Z" fill="#ff7b1a"/><path d="M7 13.2C5.9 11.2 6.2 9.2 7 7.2C7.8 9.2 8.1 11.2 7 13.2Z" fill="#ffd34d"/></g>';
+          const m = mk('flare', [14, 40], [7, 39], FLARE);
+          m.setLatLng([-38.30546, 145.22078]);
+          let big = 0, next = rnd(30, 90);
+          groups.push({ box: L.latLngBounds([[-38.3065, 145.2195], [-38.3045, 145.2220]]), minZoom: farAtNight, ms: [m], step(dt) {
+            next -= dt; big -= dt;
+            if (next <= 0 && dt) { big = rnd(8, 20); next = rnd(60, 150); }
+            cls(m, { big: big > 0, still: !dt });
+          } });
+        }
+
+        // The light on Cape Woolamai, on the walk from the surf beach car park: a small white tower. In dark mode
+        // its beam sweeps round with a bright flash each time it faces you, and it can be seen from far off.
+        {
+          const LIGHT = '<path class="bm" d="M7 6.3L72 1V11.6Z" fill="#fff6c2"/>' +
+            '<path d="M4.6 27L5.6 9H8.4L9.4 27Z" fill="#f4f4f0" stroke="#8d969b" stroke-width=".3"/><rect x="6.3" y="23.6" width="1.4" height="2.6" fill="#2f3b45"/>' +
+            '<rect x="4.4" y="8" width="5.2" height="1.2" fill="#2f3b45"/><rect x="5.4" y="4.6" width="3.2" height="3.4" fill="#cfe3ef" stroke="#2f3b45" stroke-width=".4"/>' +
+            '<path d="M5 4.8L7 2.4L9 4.8Z" fill="#c8202a"/><circle class="lamp" cx="7" cy="6.3" r="1.1" fill="#fff6c2"/>';
+          const m = mk('lighthouse', [14, 28], [7, 27], LIGHT);
+          m.setLatLng([-38.56505, 145.35689]);
+          groups.push({ box: L.latLngBounds([[-38.5660, 145.3560], [-38.5641, 145.3578]]), minZoom: farAtNight, ms: [m], step(dt) { cls(m, { still: !dt }); } });
+        }
+
         // Thirty Frenchmen, each strolling a different road or track on French Island: striped shirt, red scarf,
         // beret, baguette. They stroll, stop, wave the baguette to make a point, and now and then take a bite.
         const FRENCH = '<ellipse cx="6" cy="21.2" rx="3.5" ry=".8" fill="#000" opacity=".22"/>' +
@@ -1670,15 +1746,18 @@
       requestAnimationFrame(loop);
     };
     const show = () => {
-      const near = map.getZoom() >= 16, view = map.getBounds();
+      document.documentElement.classList.toggle('night', isDark()); // dark mode: lights glow and show from further out
+      const z = map.getZoom(), view = map.getBounds();
       for (const g of groups) {
-        const want = near && view.intersects(g.box);
+        const want = z >= (g.minZoom ? g.minZoom() : 16) && view.intersects(g.box);
         if (want && !g.shown) { g.ms.forEach(m => m.addTo(map)); g.shown = true; g.step(0); }
         else if (!want && g.shown) { g.ms.forEach(m => m.remove()); g.shown = false; }
       }
       if (!running && !reduceMotion.matches && groups.some(g => g.shown)) { running = true; last = 0; requestAnimationFrame(loop); }
     };
     map.on('moveend', show);
+    new MutationObserver(show).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    darkPref.addEventListener?.('change', show);
     show();
   }
 
@@ -2067,7 +2146,7 @@
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
   // WHATSNEW is shown once, in the "Updated" note, to people who had an older version. Leave it '' for no note.
-  const VERSION = '0.16.17', RELEASED = '2027-01-02';
+  const VERSION = '0.16.18', RELEASED = '2027-01-02';
   const WHATSNEW = '';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +

@@ -588,4 +588,25 @@ textarea.textin { resize: vertical; min-height: 6em; }
 @keyframes hbob { from { transform: rotate(-6deg); } to { transform: rotate(4deg) translateY(.4px); } }
 .ferry:not(.still) .fwk { animation: wake .5s ease-in-out infinite alternate; }
 .frenchman.f1 .fl, .frenchman.f1 .fr { animation-delay: -.2s; } .frenchman.f2 .fl, .frenchman.f2 .fr { animation-delay: -.35s; }
+.tanker svg { filter: drop-shadow(0 0 1px rgba(255,255,255,.8)); transition: opacity 3s; }
+.tanker.gone svg { opacity: 0; }
+.tanker:not(.still) .twk { animation: wake .6s ease-in-out infinite alternate; }
+.flare svg { filter: drop-shadow(0 0 1px rgba(255,255,255,.7)); }
+.flare .fglow { opacity: 0; transition: opacity 1s; }
+.flare .ff { transform-origin: 7px 13.6px; transition: transform 2s; animation: flicker .18s ease-in-out infinite alternate; }
+.flare.big .ff { transform: scale(1.7); }
+@keyframes flicker { from { transform: scale(.9, .85) skewX(-4deg); } to { transform: scale(1.05, 1.12) skewX(4deg); } }
+.flare.big .ff { animation: flickerbig .18s ease-in-out infinite alternate; }
+@keyframes flickerbig { from { transform: scale(1.5, 1.45) skewX(-5deg); } to { transform: scale(1.75, 1.9) skewX(5deg); } }
+.night .leaflet-marker-pane .flare svg { filter: drop-shadow(0 0 6px #ff9a2f) drop-shadow(0 0 14px rgba(255,140,40,.6)); }
+.night .leaflet-marker-pane .flare .fglow { opacity: .35; }
+.lighthouse svg { filter: drop-shadow(0 0 1px rgba(0,0,0,.5)); }
+.lighthouse .bm { display: none; }
+.lighthouse .lamp { animation: glint 6s ease-in-out infinite; }
+@keyframes glint { 0%, 20%, 30%, 70%, 80%, 100% { opacity: .6; } 25%, 75% { opacity: 1; } }
+.night .leaflet-marker-pane .lighthouse .bm { display: inline; transform-origin: 7px 6.3px; opacity: .45; animation: sweep 6s linear infinite; }
+.night .leaflet-marker-pane .lighthouse .lamp { animation: flash 6s ease-in-out infinite; transform-origin: 7px 6.3px; }
+.night .leaflet-marker-pane .lighthouse svg { filter: drop-shadow(0 0 3px #fff6c2); }
+@keyframes sweep { 0% { transform: scaleX(1); } 25% { transform: scaleX(0); } 50% { transform: scaleX(-1); } 75% { transform: scaleX(0); } 100% { transform: scaleX(1); } }
+@keyframes flash { 0%, 18%, 32%, 68%, 82%, 100% { transform: scale(1); } 25%, 75% { transform: scale(3.2); } }
 @media (prefers-reduced-motion: reduce) { .critter * { animation: none !important; } }
