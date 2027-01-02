@@ -698,3 +698,12 @@ textarea.textin { resize: vertical; min-height: 6em; }
 .dirtbike.turning .dust { opacity: .8; animation: wake .3s ease-in-out infinite alternate; }
 .dirtbike:not(.still):not(.air) .dust { opacity: .5; }
 @media (prefers-reduced-motion: reduce) { .critter *, .desal, .dspipe, .dsspin, .dsblink, .dsbub, .dsin { animation: none !important; } }
+
+/* seasonal extras: hidden out of season */
+.plochick svg, .sealpup svg, .joey svg, .gosling svg, .moto svg, .kiter svg { transition: opacity 1s; }
+.plochick.gone svg, .sealpup.gone svg, .joey.gone svg, .gosling.gone svg, .moto.gone svg, .kiter.gone svg { opacity: 0; }
+.plochick svg, .sealpup svg, .joey svg, .gosling svg { filter: drop-shadow(0 0 .8px rgba(255,255,255,.7)); }
+.joey svg { overflow: visible; }
+.joey .kc { transition: transform 2.2s linear; }
+.joey.ground .kc { transform: translateY(13px); }
+.plochick:not(.still) .pleg { animation: pleg .08s steps(2) infinite; }

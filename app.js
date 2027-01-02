@@ -746,6 +746,20 @@
       icon: L.divIcon({ className: 'critter ' + cls, iconSize: size, iconAnchor: anchor, html: `<svg viewBox="0 0 ${size[0]} ${size[1]}" aria-hidden="true" focusable="false">${html}</svg>` }) });
     const cls = (m, c) => { const el = m.getElement(); if (el) for (const k in c) el.classList.toggle(k, c[k]); };
     const groups = [];
+    // Seasons (Melbourne date, read once a minute): the same dates each year, so what shows follows the real calendar.
+    const melbDay = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Melbourne', month: 'numeric', day: 'numeric', weekday: 'short', hour: 'numeric', hourCycle: 'h23' });
+    let calAt = 0, cal = null;
+    const today = () => {
+      const t = Date.now();
+      if (!cal || Math.abs(t - calAt) > 60000) {
+        const p = Object.fromEntries(melbDay.formatToParts(new Date(t)).map(x => [x.type, x.value]));
+        cal = { m: +p.month, d: +p.day, wd: p.weekday, h: +p.hour, md: +p.month * 100 + +p.day }; calAt = t;
+      }
+      return cal;
+    };
+    const inSeason = (a, b) => { const x = today().md; return a <= b ? x >= a && x <= b : x >= a || x <= b; }; // a, b as month*100+day
+    // MotoGP at Phillip Island: the third weekend of October (Friday to Sunday)
+    const isGP = () => { const c = today(); return c.m === 10 && ((c.wd === 'Fri' && c.d >= 15 && c.d <= 21) || (c.wd === 'Sat' && c.d >= 16 && c.d <= 22) || (c.wd === 'Sun' && c.d >= 17 && c.d <= 23)); };
 
     // Wombat: plods the length of Foots Beach, turns at each end, stops to sniff.
     const foots = lineOf('p3');
@@ -815,6 +829,23 @@
           cls(b.m, { w: b.face * p.east < 0, still: b.s !== 'run' || !dt, peck: b.s === 'peck' });
         }
       } });
+      { // in summer, little fluffball chicks run after the adults
+        const CHICK = '<ellipse cx="4.5" cy="7.4" rx="3" ry=".5" fill="#000" opacity=".2"/><path class="pleg" d="M3.6 5.6L3.2 7.4M5.4 5.6L5.8 7.4" stroke="#8a7a66" stroke-width=".5" stroke-linecap="round"/>' +
+          '<circle cx="4.3" cy="4.2" r="2.9" fill="#d9ccb0"/><path d="M2.4 3.4C3.4 2.4 5.2 2.4 6 3.2" stroke="#a89678" stroke-width=".6" fill="none"/><circle cx="6.2" cy="3.4" r=".4" fill="#111"/><path d="M7 3.8L7.9 4L7 4.2Z" fill="#555"/>';
+        const pg = groups[groups.length - 1], ps = pg.step, chicks = [0, 1, 2].map(i => ({ m: mk('plochick', [9, 8], [4.5, 7], CHICK), p: birds[i], i }));
+        pg.ms.push(...chicks.map(q => q.m));
+        pg.step = function (dt) {
+          ps.call(this, dt);
+          const on = inSeason(1201, 228);
+          for (const q of chicks) {
+            cls(q.m, { gone: !on });
+            if (!on) continue;
+            const b = q.p, p = P.at(c + b.d - b.face * (3 + q.i * 1.7), b.o + (q.i % 2 ? 0.9 : -0.9));
+            q.m.setLatLng(p.ll);
+            cls(q.m, { w: b.face * p.east < 0, still: b.s !== 'run' || !dt });
+          }
+        };
+      }
     }
 
     // Eastern barred bandicoots on Churchill Island: short bounding gallops, then stop to dig with the snout.
@@ -1043,6 +1074,25 @@
           cls(b.m, { w: b.face < 0, still: b.s !== 'walk' || !dt, graze: b.s === 'graze', honk: b.s === 'honk' });
         });
       } });
+      { // winter and spring: goslings trail one of the pair
+        const GOSL = '<ellipse cx="4.5" cy="8.4" rx="3.2" ry=".5" fill="#000" opacity=".2"/><path d="M3.4 6.4L3.2 8.2M5.6 6.4L5.8 8.2" stroke="#6b6b5a" stroke-width=".5" stroke-linecap="round"/>' +
+          '<ellipse cx="4.2" cy="5.4" rx="2.9" ry="2.2" fill="#c9c6a8"/><path d="M2.4 4.4C3.4 3.6 5 3.6 5.8 4.4" stroke="#8d8a70" stroke-width=".6" fill="none"/>' +
+          '<circle cx="6.4" cy="3.3" r="1.3" fill="#d6d2b2"/><circle cx="6.8" cy="3.1" r=".3" fill="#111"/><path d="M7.5 3.5L8.5 3.7L7.5 4Z" fill="#3b3b30"/>';
+        const pg = groups[groups.length - 1], ps = pg.step, gos = [0, 1, 2].map(i => ({ m: mk('gosling', [9, 9], [4.5, 8], GOSL), i, y: HOME[0], x: HOME[1] }));
+        pg.ms.push(...gos.map(q => q.m));
+        pg.step = function (dt) {
+          ps.call(this, dt);
+          const on = inSeason(601, 1130), lead = geese[0];
+          for (const q of gos) {
+            cls(q.m, { gone: !on });
+            if (!on) continue;
+            const ty = lead.y + (q.i - 1) * 0.5 / M, tx = lead.x - lead.face * (1.6 + q.i * 0.9) / (M * k), f = dt ? Math.min(1, dt * 2.5) : 1;
+            q.y += (ty - q.y) * f; q.x += (tx - q.x) * f;
+            q.m.setLatLng([q.y, q.x]);
+            cls(q.m, { w: lead.face < 0, still: lead.s !== 'walk' || !dt });
+          }
+        };
+      }
     }
 
     // A raft of little penguins floating off Summerland Beach: bobbing on the swell, drifting, diving and popping up.
@@ -1211,10 +1261,12 @@
           `<path d="M4 9.5L9 6.5L16 6L19.5 8.5L17 10.5L8 10.5Z" fill="${c}"/><path d="M16 6L19 5.2L19.8 7.5Z" fill="#cfe3ef" opacity=".8"/>` +
           '<path d="M8.5 6.8C9.5 4.5 12 3.6 14.5 4.4L13.5 6.5Z" fill="#2b2b2b"/><path d="M11 7.5L13 10" stroke="#2b2b2b" stroke-width="1.3" stroke-linecap="round"/>' +
           `<circle cx="15" cy="3.8" r="1.9" fill="${c}"/><path d="M15.6 3.2L16.9 3.6L16.7 4.6L15.4 4.3Z" fill="#333"/></g>`;
-        const bikes = ['#d7263d', '#1b6ca8', '#f4b400', '#2a9d4b', '#222', '#ff6f00'].map((c, i) =>
-          ({ m: mk('moto', [22, 14], [11, 13], BIKE(c)), d: i * 30, f: rnd(0.95, 1.03), off: rnd(-3, 3), to: 0, tt: rnd(1, 4), sp: 40 }));
+        const bikes = ['#d7263d', '#1b6ca8', '#f4b400', '#2a9d4b', '#222', '#ff6f00', '#7b2a86', '#00a3a3', '#e8e8e8', '#c8102e', '#004c97', '#ffd100', '#39b54a', '#ff4fa3', '#5b3a1e', '#1e90ff', '#f26522', '#8dc63f', '#111', '#b3b3b3', '#6f42c1', '#e6007e'].map((c, i) =>
+          ({ m: mk('moto', [22, 14], [11, 13], BIKE(c)), d: i * 30, f: rnd(0.95, 1.03), off: rnd(-3, 3), to: 0, tt: rnd(1, 4), sp: 40, extra: i >= 6 })); // the other 16 make up the full grid on MotoGP weekend
         groups.push({ box: P.box, span: () => 28000, ms: bikes.map(b => b.m), step(dt) {
+          const gp = isGP();
           for (const b of bikes) {
+            if (b.extra && !gp) { cls(b.m, { gone: true }); continue; }
             const want = v[Math.floor(wrap(b.d) / 10) % N] * b.f;
             b.sp += clamp(want - b.sp, -12 * dt, 7 * dt);
             b.d = wrap(b.d + b.sp * dt);
@@ -1223,7 +1275,7 @@
             b.off += clamp(b.to - b.off, -2 * dt, 2 * dt);
             const p = P.at(b.d, b.off);
             b.m.setLatLng(p.ll);
-            cls(b.m, { w: p.east < 0, still: !dt });
+            cls(b.m, { w: p.east < 0, still: !dt, gone: false });
           }
         } });
       }
@@ -1241,7 +1293,7 @@
           '<path d="M0 11Q8 10 16 11T32 11" stroke="#fff" stroke-width=".7" fill="none" opacity=".75"/>';
         let c = P.len * rnd(0.3, 0.7), cdir = Math.random() < 0.5 ? -1 : 1;
         const pod = Array.from({ length: 3 }, () => ({ m: mk('whale', [32, 12], [16, 11], WHALE), e: rnd(-40, 40), n: rnd(-25, 25), s: 'swim', t: rnd(1, 5), blows: 0 }));
-        groups.push({ box: P.box.pad(0.2), ms: pod.map(b => b.m), step(dt) {
+        groups.push({ box: P.box.pad(0.2), when: () => inSeason(501, 1031), ms: pod.map(b => b.m), step(dt) {
           c += cdir * 2.5 * dt;
           if (c < 0 || c > P.len) { cdir = -cdir; c = clamp(c, 0, P.len); }
           for (const b of pod) {
@@ -1310,6 +1362,23 @@
             cls(b.m, { w: b.face < 0, still: !dt, gone: b.s === 'dive', porpoise: b.s === 'porpoise' && !!dt, jug: b.s === 'jug' });
           }
         } });
+        { // November and December: pups among the adults on the rocks
+          const PUP = '<ellipse cx="6" cy="6.6" rx="4.6" ry=".5" fill="#000" opacity=".2"/><path d="M1 5.6C2 3.8 5 3.4 8 3.8C9.6 4 10.6 4.8 10.8 5.8L9.6 6.8C6 7 3 6.8 1 5.6Z" fill="#3a2f27"/>' +
+            '<path d="M8.6 4.4C9.6 3.6 11 3.8 11.6 4.6L12.2 5.2L11 5.8C10 6 9 5.6 8.6 5Z" fill="#54453a"/><circle cx="10.8" cy="4.6" r=".4" fill="#fff"/><circle cx="10.9" cy="4.6" r=".2" fill="#000"/>';
+          const pg = groups[groups.length - 1], ps = pg.step, pups = [0, 1, 2, 3].map(i => ({ m: mk('sealpup', [13, 8], [6, 7], PUP), p: hauled[i] }));
+          pg.ms.push(...pups.map(q => q.m));
+          pg.step = function (dt) {
+            ps.call(this, dt);
+            const on = inSeason(1101, 1231);
+            for (const q of pups) {
+              cls(q.m, { gone: !on });
+              if (!on) continue;
+              const b = q.p;
+              q.m.setLatLng([b.y - 1.1 / M, b.x - b.face * 2.4 / (M * k)]);
+              cls(q.m, { w: b.face < 0, still: true });
+            }
+          };
+        }
       }
 
       // An echidna on the verge of Rhyll - Newhaven Road where it meets Sunderland Bay Road: a slow rolling waddle,
@@ -1385,6 +1454,22 @@
             cls(b.m, { w: b.face < 0, still: b.s !== 'walk' || !dt, ground: b.s === 'down' || b.s === 'walk', sleep: b.s === 'sleep', chew: b.s === 'chew' && !!dt, scratch: b.s === 'scratch' && !!dt });
           }
         } });
+        { // spring and summer: a joey clinging to its mother
+          const JOEY = '<g class="kc"><g class="ko"><circle cx="3.6" cy="8.2" r="1.7" fill="#a6a9ae"/><circle cx="2.3" cy="6.8" r="1" fill="#a6a9ae"/><circle cx="2.3" cy="6.8" r=".5" fill="#ece8e2"/>' +
+            '<circle cx="4.7" cy="6.7" r="1" fill="#a6a9ae"/><circle cx="4.7" cy="6.7" r=".5" fill="#ece8e2"/><circle cx="3.7" cy="8.1" r=".28" fill="#111"/><ellipse cx="3.9" cy="8.8" rx=".5" ry=".6" fill="#222"/></g></g>';
+          const pg = groups[groups.length - 1], ps = pg.step, joeys = [0, 1, 2].map(i => ({ m: mk('joey', [14, 14], [7, 27], JOEY), p: kos[i] }));
+          pg.ms.push(...joeys.map(q => q.m));
+          pg.step = function (dt) {
+            ps.call(this, dt);
+            const on = inSeason(901, 228);
+            for (const q of joeys) {
+              cls(q.m, { gone: !on });
+              if (!on) continue;
+              q.m.setLatLng([q.p.y, q.p.x]);
+              cls(q.m, { w: q.p.face < 0, ground: q.p.s === 'down' || q.p.s === 'walk', still: true });
+            }
+          };
+        }
       }
 
       // Crayfish in Bourne Creek under the Kilcunda Trestle Bridge: creeping along the bottom, antennae swaying,
@@ -1465,7 +1550,7 @@
           const BIRD = '<g class="sb2"><path d="M1 3.2C3.5 2.2 5.5 2.6 7 3.6C8.5 2.6 10.5 2.2 13 3.2C10.6 3.4 8.8 4 7.6 5.2H6.4C5.2 4 3.4 3.4 1 3.2Z" fill="#3b3430"/>' +
             '<ellipse cx="7" cy="4.4" rx="1.5" ry=".9" fill="#2e2824"/><path d="M8.2 4.2L9.4 4.4L8.2 4.7Z" fill="#2e2824"/></g>';
           const birds = Array.from({ length: 22 }, () => ({ m: mk('shearwater', [14, 7], [7, 4], BIRD), s: 'sea', t: rnd(0, 25), n: 0, e: 0, a: 0, r: 0, w: 0, laps: 0, tn: 0, te: 0, face: 1 }));
-          groups.push({ box: L.latLngBounds([[C[0] - 0.004, C[1] - 0.006], [C[0] + 0.002, C[1] + 0.003]]), ms: birds.map(b => b.m), step(dt) {
+          groups.push({ box: L.latLngBounds([[C[0] - 0.004, C[1] - 0.006], [C[0] + 0.002, C[1] + 0.003]]), when: () => inSeason(923, 428), ms: birds.map(b => b.m), step(dt) {
             for (const b of birds) {
               b.t -= dt;
               if (b.s === 'sea' && b.t <= 0 && dt) { // set off from out at sea, south-west
@@ -1555,9 +1640,11 @@
           const [un, uf, inner, fLo, fHi] = LINEUP[zi] || LINEUP[0];
           if (line.length < 2) return;
           const P = P2(line), lo = P.len * fLo, hi = P.len * fHi;
-          const guys = Array.from({ length: 3 }, () => ({ m: mk('surfer', [14, 11], [7, 9], SURFER), d: rnd(lo, hi), off: -rnd(un, uf), s: 'sit', t: rnd(2, 12), vd: 0, vo: 0, face: 1 }));
+          const guys = Array.from({ length: 7 }, (_, gi) => ({ extra: gi >= 3, m: mk('surfer', [14, 11], [7, 9], SURFER), d: rnd(lo, hi), off: -rnd(un, uf), s: 'sit', t: rnd(2, 12), vd: 0, vo: 0, face: 1 }));
           groups.push({ box: P.box.pad(0.3), ms: guys.map(b => b.m), step(dt) {
+            const busy = inSeason(1221, 128); // summer holidays: more in the water
             for (const b of guys) {
+              if (b.extra && !busy) { cls(b.m, { gone: true }); continue; }
               b.t -= dt;
               if (b.t <= 0 && dt) {
                 const paddle = () => { const to = -rnd(un, uf); b.s = 'paddle'; b.vd = rnd(-0.4, 0.4); b.vo = -2; b.t = Math.max(1, (b.off - to) / 2); };
@@ -1585,9 +1672,11 @@
             '<g class="kr"><path d="M8.5 22.6L13.5 22" stroke="#222" stroke-width="1.1" stroke-linecap="round"/><path d="M10 22.2L10.6 19.6L10 17.4C10.2 16.6 11 16.6 11.2 17.2L11.6 19.6L12.4 22" stroke="#1a1a1a" stroke-width=".9" fill="none" stroke-linecap="round"/>' +
             '<circle cx="10.4" cy="16.4" r=".8" fill="#d9a27a"/><path d="M10.6 18.4L10 18.8" stroke="#1a1a1a" stroke-width=".6"/></g>' +
             '<path class="ksp" d="M6 23.2Q8.5 22.2 10 23.4" stroke="#fff" stroke-width=".9" fill="none" opacity=".9"/><path d="M4 23.6Q11 22.8 18 23.6" stroke="#fff" stroke-width=".5" fill="none" opacity=".7"/>';
-          const kit = ['#ff3d7f', '#2ec4b6', '#ffb703'].map(c => ({ m: mk('kiter', [20, 24], [10, 23], KITER(c)), d: rnd(0.2, 0.8) * P.len, off: -rnd(150, 350), dir: Math.random() < 0.5 ? -1 : 1, s: 'ride', t: rnd(3, 8) }));
+          const kit = ['#ff3d7f', '#2ec4b6', '#ffb703', '#6a4cff', '#ff6b35', '#00b4d8', '#e63946'].map((c, ci) => ({ extra: ci >= 3, m: mk('kiter', [20, 24], [10, 23], KITER(c)), d: rnd(0.2, 0.8) * P.len, off: -rnd(150, 350), dir: Math.random() < 0.5 ? -1 : 1, s: 'ride', t: rnd(3, 8) }));
           groups.push({ box: P.box.pad(0.5), ms: kit.map(b => b.m), step(dt) {
+            const windy = inSeason(1201, 228) && today().h >= 12 && today().h < 19; // summer afternoons: the sea breeze fills in
             for (const b of kit) {
+              if (b.extra && !windy) { cls(b.m, { gone: true }); continue; }
               b.t -= dt;
               if (b.t <= 0 && dt) {
                 if (b.s === 'ride') { b.s = Math.random() < 0.3 ? 'jump' : 'ride'; b.t = b.s === 'jump' ? 1.4 : rnd(3, 8); }
@@ -1600,7 +1689,7 @@
               }
               const p = P.at(b.d, b.off);
               b.m.setLatLng(p.ll);
-              cls(b.m, { w: b.dir * p.east < 0, still: b.s === 'turn' || !dt, jump: b.s === 'jump' && !!dt });
+              cls(b.m, { w: b.dir * p.east < 0, still: b.s === 'turn' || !dt, jump: b.s === 'jump' && !!dt, gone: false });
             }
           } });
         }
@@ -1954,14 +2043,14 @@
           const frogs = Array.from({ length: 4 }, (_, i) => ({ m: mk('frog f' + (i % 3), [14, 10], [7, 9], FROG), y: HOME[0] + rnd(-12, 12) / M, x: HOME[1] + rnd(-12, 12) / (M * k),
             vy: 0, vx: 0, s: 'sit', t: rnd(0.5, 6), face: Math.random() < 0.5 ? 1 : -1 }));
           groups.push({ box: L.latLngBounds([[HOME[0] - 3e-4, HOME[1] - 3e-4], [HOME[0] + 3e-4, HOME[1] + 3e-4]]), ms: frogs.map(b => b.m), step(dt) {
-            const night = isDark();
+            const night = isDark(), fs = inSeason(601, 831) ? 0.1 : inSeason(301, 531) ? 0.5 : 1; // calling mainly spring to summer, quiet in winter
             for (const b of frogs) {
               b.t -= dt;
               if (b.t <= 0 && dt) {
                 const r = Math.random();
                 if (b.s !== 'sit') { b.s = 'sit'; b.t = rnd(2, 8); }
-                else if (r < (night ? 0.7 : 0.3)) { b.s = 'call'; b.t = rnd(2, 5); }
-                else if (r < (night ? 0.8 : 0.55)) {
+                else if (r < (night ? 0.7 : 0.3) * fs) { b.s = 'call'; b.t = rnd(2, 5); }
+                else if (r < (night ? 0.7 : 0.3) * fs + (night ? 0.1 : 0.25)) {
                   const away = Math.hypot((b.y - HOME[0]) * M, (b.x - HOME[1]) * M * k);
                   const a = away > 14 ? Math.atan2((HOME[0] - b.y) * M, (HOME[1] - b.x) * M * k) : rnd(0, Math.PI * 2), d = rnd(0.5, 1.5);
                   b.s = 'hop'; b.t = 0.35; b.vy = d * Math.sin(a) / M / b.t; b.vx = d * Math.cos(a) / (M * k) / b.t; b.face = Math.cos(a) < 0 ? -1 : 1;
@@ -2284,7 +2373,7 @@
       const view = map.getBounds(), mid = view.getCenter().lat;
       const across = L.latLng(mid, view.getWest()).distanceTo(L.latLng(mid, view.getEast()));
       for (const g of groups) {
-        const want = across <= (g.span ? g.span() : 7000) && view.intersects(g.box);
+        const want = across <= (g.span ? g.span() : 7000) && view.intersects(g.box) && (!g.when || g.when());
         if (want && !g.shown) { g.ms.forEach(m => m.addTo(map)); g.shown = true; g.step(0); }
         else if (!want && g.shown) { g.ms.forEach(m => m.remove()); g.shown = false; }
       }
@@ -2681,7 +2770,7 @@
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
   // WHATSNEW is shown once, in the "Updated" note, to people who had an older version. Leave it '' for no note.
-  const VERSION = '0.16.20', RELEASED = '2027-01-02';
+  const VERSION = '0.16.21', RELEASED = '2027-01-02';
   const WHATSNEW = '';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
