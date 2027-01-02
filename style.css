@@ -630,18 +630,18 @@ textarea.textin { resize: vertical; min-height: 6em; }
 .bridgelamp.lit .lh { fill: #fff3b0; }
 .night .leaflet-marker-pane .bridgelamp.lit svg { filter: drop-shadow(0 0 4px #ffd97a) drop-shadow(0 0 9px rgba(255,210,110,.5)); }
 .night .leaflet-marker-pane .bridgelamp.lit .lg { opacity: .55; }
-.ferry svg, .bus svg { transition: opacity 1s; overflow: visible; }
-.ferry.gone svg, .bus.gone svg { opacity: 0; }
+.ferry svg, .bus svg, .coach svg { transition: opacity 1s; overflow: visible; }
+.ferry.gone svg, .bus.gone svg, .coach.gone svg { opacity: 0; }
 .ferry .fwk { opacity: 0; }
 .ferry:not(.still) .fwk { opacity: .85; animation: wake .5s ease-in-out infinite alternate; }
 .ferry .fln { display: none; }
 .ferry.lit .fln { display: inline; }
 .ferry.lit .fwin { stroke: #ffe08a; }
-.bus svg { filter: drop-shadow(0 0 1px rgba(0,0,0,.45)); }
-.bus:not(.still) svg { animation: rock .35s ease-in-out infinite alternate; }
-.bus .bhl { display: none; }
-.bus.lit .bhl { display: inline; }
-.bus.lit .bwin { fill: #ffe08a; }
+.bus svg, .coach svg { filter: drop-shadow(0 0 1px rgba(0,0,0,.45)); }
+.bus:not(.still) svg, .coach:not(.still) svg { animation: rock .35s ease-in-out infinite alternate; }
+.bus .bhl, .coach .bhl { display: none; }
+.bus.lit .bhl, .coach.lit .bhl { display: inline; }
+.bus.lit .bwin, .coach.lit .bwin { fill: #ffe08a; }
 .night .leaflet-marker-pane .ferry.lit svg, .night .leaflet-marker-pane .bus.lit svg { filter: drop-shadow(0 0 3px #ffe08a); }
 .paradelight svg { overflow: visible; }
 .paradelight .lg { opacity: 0; transition: opacity 2s; }
