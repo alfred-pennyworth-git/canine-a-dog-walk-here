@@ -414,3 +414,15 @@ textarea.textin { resize: vertical; min-height: 6em; }
   content: 'PREVIEW'; position: fixed; z-index: 5000; left: 50%; bottom: calc(6px + env(safe-area-inset-bottom)); transform: translateX(-50%);
   padding: 3px 10px; border-radius: 99px; background: #b3261e; color: #fff; font: 800 .8rem/1.2 Nunito, sans-serif; letter-spacing: .08em; pointer-events: none;
 }
+
+/* Foots Beach wombat (decoration) */
+.wombat { pointer-events: none; }
+.wombat svg { display: block; width: 30px; height: 20px; overflow: visible; filter: drop-shadow(0 0 1.5px rgba(255,255,255,.8)); transition: transform .3s; }
+.wombat.w svg { transform: scaleX(-1); }
+.wombat .wl { animation: wstep .5s ease-in-out infinite alternate; }
+.wombat .wl.b { animation-delay: -.5s; }
+.wombat .wbody { animation: wbob .25s ease-in-out infinite alternate; }
+.wombat.still .wl, .wombat.still .wbody { animation: none; }
+@keyframes wstep { to { transform: translateY(-1.4px); } }
+@keyframes wbob { to { transform: translateY(-.6px); } }
+@media (prefers-reduced-motion: reduce) { .wombat * { animation: none !important; } }

@@ -1,19 +1,20 @@
 name: Preview on Cloudflare
 
-# Pushes to the preview branch upload a new version of the Worker WITHOUT making it live.
-# It is served at https://preview-canine-a-dog-walk-here.canineadogwalkhere.workers.dev
+# Pushes to the preview branch (or any preview-<name> branch) upload a new version of the Worker
+# WITHOUT making it live. Each branch gets its own address, named after the branch:
+# https://<branch>-canine-a-dog-walk-here.canineadogwalkhere.workers.dev
 # (same snake and alert database as the live app). dogwalkhere.au is not touched.
 
 on:
   push:
-    branches: [preview]
+    branches: [preview, 'preview-*']
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: preview
+  group: ${{ github.ref_name }}
   cancel-in-progress: true
 
 jobs:
@@ -31,7 +32,7 @@ jobs:
         run: |
           # Email addresses (Cloudflare account names contain one) are blanked in the public log.
           set +e
-          npx --yes wrangler@4 versions upload --preview-alias preview --message "preview ${GITHUB_SHA::7}" 2>&1 | sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/[email hidden]/g' | tee upload.log
+          npx --yes wrangler@4 versions upload --preview-alias "$GITHUB_REF_NAME" --message "preview ${GITHUB_SHA::7}" 2>&1 | sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/[email hidden]/g' | tee upload.log
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then
             msg=$(tail -n 30 upload.log | sed 's/%/%25/g; s/\r/%0D/g' | sed ':a;N;$!ba;s/\n/%0A/g')

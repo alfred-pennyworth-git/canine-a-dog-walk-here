@@ -677,6 +677,66 @@
   }
   map.on('zoomend', () => { pinGroups(); chips(); tick(); });
 
+  // ---- the Foots Beach wombat: decoration only. Walks the beach line when it is in view and zoomed in;
+  // not clickable, hidden from screen readers, stands still with reduced motion.
+  {
+    const beach = places.find(p => p.id === 'p3');
+    const segs = beach && (Array.isArray(beach.coords[0][0]) ? beach.coords : [beach.coords]);
+    const line = segs && segs.reduce((a, b) => b.length > a.length ? b : a);
+    if (line && line.length > 1) {
+      const pts = line.map(c => L.latLng(c[0], c[1])), box = L.latLngBounds(pts);
+      const cum = [0];
+      for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i - 1].distanceTo(pts[i]));
+      const len = cum[cum.length - 1];
+      const at = d => {
+        let i = 1;
+        while (i < cum.length - 1 && cum[i] < d) i++;
+        const a = pts[i - 1], b = pts[i], f = (d - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1);
+        return [L.latLng(a.lat + (b.lat - a.lat) * f, a.lng + (b.lng - a.lng) * f), b.lng - a.lng];
+      };
+      const leg = (x, cls, fill) => `<rect class="wl ${cls}" x="${x}" y="12" width="3.4" height="6" rx="1.5" fill="${fill}"/>`;
+      const html = '<svg viewBox="0 0 30 20" aria-hidden="true" focusable="false">' +
+        '<ellipse cx="14" cy="18.6" rx="11" ry="1.4" fill="#000" opacity=".25"/>' +
+        leg(6, 'a', '#3b312a') + leg(19, 'b', '#3b312a') +
+        '<g class="wbody"><path d="M3 11C2.5 5.5 7.5 3 13 3.2C17.5 3.4 20.5 4.6 22 7L22.5 12C20 14.5 14 14.6 9 14.5C5.5 14.4 3.2 13.5 3 11Z" fill="#6e6053"/>' +
+        '<path d="M5 7.5C7 5 10 4.3 13 4.3" fill="none" stroke="#9a8b7d" stroke-width="1" opacity=".5" stroke-linecap="round"/>' +
+        '<path d="M20 4.6C19.6 2.6 21 2 21.8 3.8Z" fill="#5a4b40"/>' +
+        '<path d="M19 5C21.5 3.4 25.5 4 27 6.6C28.2 8.6 28.2 11 26.5 12C24.5 13.2 21 12.8 19.6 11.5C18 10 17.8 6.2 19 5Z" fill="#7b6c5f"/>' +
+        '<ellipse cx="27.6" cy="8.8" rx="1.3" ry="1.7" fill="#201a17"/><circle cx="24.6" cy="7.3" r=".6" fill="#0d0a09"/></g>' +
+        leg(8, 'b', '#4f4238') + leg(21, 'a', '#4f4238') + '</svg>';
+      const wm = L.marker(pts[0], { interactive: false, keyboard: false, zIndexOffset: -100,
+        icon: L.divIcon({ className: 'wombat', iconSize: [30, 20], iconAnchor: [15, 17], html }) });
+      let d = 0, dir = 1, pause = 0, last = 0, running = false;
+      const step = now => {
+        if (!map.hasLayer(wm) || reduceMotion.matches) { running = false; return; }
+        const dt = Math.min((now - (last || now)) / 1000, 0.1), el = wm.getElement();
+        last = now;
+        if (pause > 0) pause -= dt;
+        else {
+          d += dir * 8 * dt; // metres a second
+          if (dir > 0 ? d >= len : d <= 0) { d = Math.max(0, Math.min(len, d)); dir = -dir; pause = 2; }
+          else if (Math.random() < dt / 12) pause = 1.5 + Math.random() * 2; // stops to sniff now and then
+          const [ll, dx] = at(d);
+          wm.setLatLng(ll);
+          if (dx) el?.classList.toggle('w', dir * dx < 0);
+        }
+        el?.classList.toggle('still', pause > 0);
+        requestAnimationFrame(step);
+      };
+      const show = () => {
+        if (map.getZoom() >= 15 && map.getBounds().intersects(box)) {
+          if (!map.hasLayer(wm)) {
+            wm.addTo(map);
+            if (reduceMotion.matches) { wm.setLatLng(at(len / 2)[0]); wm.getElement()?.classList.add('still'); }
+          }
+          if (!running && !reduceMotion.matches) { running = true; last = 0; requestAnimationFrame(step); }
+        } else if (map.hasLayer(wm)) wm.remove();
+      };
+      map.on('moveend', show);
+      show();
+    }
+  }
+
   function tick() {
     const t = now();
     const put = (el, text) => { if (el.textContent !== text) el.textContent = text; };
@@ -1061,8 +1121,8 @@
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
   // WHATSNEW is shown once, in the "Updated" note, to people who had an older version. Leave it '' for no note.
-  const VERSION = '0.16.14', RELEASED = '2027-01-02';
-  const WHATSNEW = 'Install buttons for Android and iPhone, with the steps shown for each, and the no-dog coastline buttons keep your zoom.';
+  const VERSION = '0.16.15', RELEASED = '2027-01-02';
+  const WHATSNEW = 'A small wombat now patrols Foots Beach at San Remo. Zoom in to see it.';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
     `&body=${encodeURIComponent(`What's wrong (what does the sign say?):\n\n\nPlace: ${p ? p.name + ' (' + p.id + ')' : ''}\nLink: ${location.href}`)}`;

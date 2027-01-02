@@ -72,6 +72,7 @@ Checked with axe-core 4.14 (WCAG 2.1 AA): no violations in the list or place vie
 `VERSION` and `RELEASED` in app.js show on the About page. For each release, bump them and `CACHE` in
 sw.js (`dogwalk-<version>`) together; `bundle.py` refuses to build if they differ. 0.x = trial, 1.0 = public launch.
 
+- 0.16.15, 2 Jan 2027: a small wombat patrols the Foots Beach line at San Remo when you zoom in (decoration only: not clickable, hidden from screen readers, stands still with reduced motion).
 - 0.16.14, 2 Jan 2027: About → Install the app shows both buttons to everyone, Install on Android and Install on iPhone or iPad, each opening its own steps pop-up (Android does the real one-tap install where the browser allows it). The banner shows only this device's button; Android without the browser's install option gets Install on Android (steps) instead of text.
 - 0.16.13, 2 Jan 2027: the no-dog coastline buttons keep the current zoom (a picked town or part of the island stays picked; zooming keeps them on, leaving the island turns the island one off). Also 0.16.12 (preview only): "Install on iPhone" (or iPad) button in the banner and About opens a pop-up with the Add to Home Screen steps (Apple allows no real install button). The Android button reads "Install app / for Android only"; more space before the About button.
 - 0.16.11, 2 Jan 2027: link preview picture redrawn with everything in the middle, so the Facebook app's square crop cuts nothing off (og-image-2.png; new name so Facebook cannot reuse the old one). No Updated note.
