@@ -118,6 +118,7 @@
   const dataRes = await fetch('data/places.json', { cache: 'no-cache' });
   const fromCache = dataRes.headers.get('x-dogwalk-offline') === '1';
   const data = await dataRes.json();
+  const mangroves = await fetch('data/mangroves.json').then(r => (r.ok ? r.json() : [])).catch(() => []);
   const tides = await fetch('data/tides.json').then(r => (r.ok ? r.json() : null)).catch(() => null);
   let planned = null; // epoch ms when looking at another time, else null
   const now = () => planned ?? Date.now();
@@ -1926,6 +1927,29 @@
           } });
         }
 
+        // Grey mangroves (OSM mangrove wetlands around Western Port) that follow the real tide at Corinella: at low tide
+        // mud and the pencil-like breathing roots show, at high tide the water stands round the trunks.
+        {
+          const TREE = '<ellipse class="mud" cx="8" cy="13" rx="6.5" ry="1.6" fill="#5d5240" opacity=".75"/>' +
+            '<g class="roots" stroke="#6b5e48" stroke-width=".55" stroke-linecap="round"><path d="M3.6 13V11.6M5.4 13.4V11.8M10.6 13.4V11.6M12.4 13V11.4M7.4 13.6V12.2M9 13.6V12"/></g>' +
+            '<path d="M7.4 12.6L7.6 7.2M8.6 12.6L8.4 7.6" stroke="#4d4030" stroke-width="1" stroke-linecap="round"/>' +
+            '<circle cx="5.6" cy="5.6" r="3.1" fill="#5f7a3f"/><circle cx="10.4" cy="5.4" r="3.2" fill="#6c8a47"/><circle cx="8" cy="3.6" r="3" fill="#7a9a52"/>' +
+            '<path class="wat" d="M1 12.4C3 11 13 11 15 12.4C14 14.2 2 14.2 1 12.4Z" fill="#4f86a8" opacity=".75"/>' +
+            '<path class="wat" d="M3 12.8Q8 12 13 12.8" stroke="#fff" stroke-width=".4" fill="none" opacity=".7"/>';
+          const forest = mangroves.map(f => {
+            const ms = f.pts.map(p => ({ p, m: mk('mangrove', [16, 14], [8, 13], TREE) }));
+            ms.forEach(o => o.m.setLatLng(o.p));
+            return { ms, band: '', box: L.latLngBounds(f.pts).pad(0.15) };
+          });
+          for (const f of forest) groups.push({ box: f.box, ms: f.ms.map(o => o.m), step() {
+            const td = tideNow('eliz', Date.now());
+            const h = td ? (td.h - 0.07) / 3.03 : 0.5, band = h < 0.33 ? 'tlo' : h < 0.66 ? 'tmid' : 'thi';
+            if (band === f.band) return;
+            f.band = band;
+            for (const o of f.ms) cls(o.m, { tlo: band === 'tlo', tmid: band === 'tmid', thi: band === 'thi' });
+          } });
+        }
+
         // Thirty Frenchmen, each strolling a different road or track on French Island: striped shirt, red scarf,
         // beret, baguette. They stroll, stop, wave the baguette to make a point, and now and then take a bite.
         const FRENCH = '<ellipse cx="6" cy="21.2" rx="3.5" ry=".8" fill="#000" opacity=".22"/>' +
@@ -2414,7 +2438,7 @@
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
   // WHATSNEW is shown once, in the "Updated" note, to people who had an older version. Leave it '' for no note.
-  const VERSION = '0.16.18', RELEASED = '2027-01-02';
+  const VERSION = '0.16.19', RELEASED = '2027-01-02';
   const WHATSNEW = '';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +

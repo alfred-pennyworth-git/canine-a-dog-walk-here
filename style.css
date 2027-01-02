@@ -658,4 +658,10 @@ textarea.textin { resize: vertical; min-height: 6em; }
 .fisher.throw .fsh { animation: fishfly 2.4s ease-out infinite; }
 @keyframes throwarm { 0%, 55%, 100% { transform: rotate(0); } 68% { transform: rotate(-120deg); } 80% { transform: rotate(25deg); } }
 @keyframes fishfly { 0%, 74% { opacity: 0; transform: translate(0, 0); } 76% { opacity: 1; transform: translate(-2px, -9px); } 86% { opacity: 1; transform: translate(8px, -11px); } 98% { opacity: 1; transform: translate(16px, -2px); } 100% { opacity: 0; transform: translate(16px, -2px); } }
+/* mangroves: the tide shows mud and roots at low water, water round the trunks at high */
+.critter.mangrove .mud, .critter.mangrove .roots, .critter.mangrove .wat { opacity: 0; transition: opacity 1.5s; }
+.critter.mangrove.tlo .mud, .critter.mangrove.tlo .roots { opacity: 1; }
+.critter.mangrove.tmid .roots { opacity: 1; }
+.critter.mangrove.tmid .mud { opacity: .5; }
+.critter.mangrove.thi .wat { opacity: .75; }
 @media (prefers-reduced-motion: reduce) { .critter * { animation: none !important; } }
