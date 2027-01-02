@@ -1359,10 +1359,235 @@
         } });
       }
 
-      // A Frenchman at Tankerton, French Island: striped shirt, red scarf, beret, baguette. He strolls about,
-      // stops, waves the baguette to make a point, and now and then takes a bite.
+      // ---- batch 3: shearwaters, Churchill Island farm, surfers, kitesurfers, a dinosaur, the ferry, curlews, Frenchmen
       {
-        const HOME = [-38.3846, 145.2898], k = Math.cos(HOME[0] * Math.PI / 180);
+      const FERRY = [[-38.44615,145.23974],[-38.39494,145.24142],[-38.39359,145.24125],[-38.39184,145.24091],[-38.39036,145.24057],[-38.38592,145.23834],[-38.37798,145.23353],[-38.37375,145.2301],[-38.37267,145.22812],[-38.37213,145.22683],[-38.37213,145.22572],[-38.37218,145.22518],[-38.37224,145.22473],[-38.37213,145.22495],[-38.37179,145.22563],[-38.37166,145.22666],[-38.38314,145.27071],[-38.38364,145.26958],[-38.38431,145.26769],[-38.38579,145.26374],[-38.38794,145.26117],[-38.39158,145.25876],[-38.39413,145.25756],[-38.44615,145.23974]];
+      const SURF = [[[-38.53884,145.33282],[-38.54004,145.33434],[-38.54138,145.33585],[-38.54245,145.33695],[-38.54359,145.33809],[-38.54485,145.33932],[-38.54582,145.34025],[-38.54666,145.34107],[-38.54798,145.34232],[-38.54931,145.3435]], [[-38.50713,145.27013],[-38.50686,145.2701],[-38.50677,145.27016],[-38.50674,145.27022],[-38.50676,145.27032],[-38.50689,145.27043],[-38.50683,145.27053],[-38.50673,145.27062],[-38.50664,145.27058],[-38.50653,145.27044],[-38.50627,145.27035],[-38.50593,145.2703],[-38.50573,145.27036],[-38.5056,145.27048],[-38.50549,145.27073],[-38.50544,145.2711],[-38.50544,145.27129],[-38.50549,145.27156],[-38.50552,145.27173],[-38.50567,145.27193],[-38.50584,145.27193],[-38.50612,145.27185],[-38.50621,145.27186],[-38.50629,145.27198],[-38.50623,145.27217],[-38.5061,145.27241],[-38.50609,145.27255],[-38.50614,145.2727],[-38.50624,145.27273],[-38.50637,145.27271],[-38.50654,145.27253],[-38.50668,145.27228],[-38.50688,145.27209],[-38.50713,145.27205],[-38.50723,145.272],[-38.50749,145.27201],[-38.50766,145.27209],[-38.5078,145.27229],[-38.50789,145.27257],[-38.50794,145.27293],[-38.50817,145.27331],[-38.50847,145.27363],[-38.50847,145.27391],[-38.50857,145.27409],[-38.50873,145.27409],[-38.50882,145.27434],[-38.50905,145.27474],[-38.50923,145.27494],[-38.5093,145.27509],[-38.50934,145.27534],[-38.50934,145.27566],[-38.50935,145.27601],[-38.50931,145.27631],[-38.50923,145.27643],[-38.50917,145.27662],[-38.50923,145.27679],[-38.50944,145.2768],[-38.50962,145.27682],[-38.50979,145.27692],[-38.50986,145.27712],[-38.5098,145.27739],[-38.5097,145.27784],[-38.50957,145.27831],[-38.50959,145.27866],[-38.50956,145.27887],[-38.50942,145.27903],[-38.50928,145.27928],[-38.50941,145.2796],[-38.50963,145.28001],[-38.50983,145.28031],[-38.51009,145.28056],[-38.51063,145.27998],[-38.51098,145.27975],[-38.51144,145.27981],[-38.51163,145.2797],[-38.51173,145.27998],[-38.51192,145.28008],[-38.51215,145.28019],[-38.51213,145.28041],[-38.51197,145.28044],[-38.51186,145.2808],[-38.51189,145.28097],[-38.51163,145.28105],[-38.51165,145.28126],[-38.5113,145.28136],[-38.51127,145.28158],[-38.51049,145.2818],[-38.5104,145.28251],[-38.51036,145.28315],[-38.51038,145.28383],[-38.51046,145.28442],[-38.51065,145.28521],[-38.51089,145.28598],[-38.51129,145.28714],[-38.51162,145.28801],[-38.51203,145.28895],[-38.51243,145.28981],[-38.51276,145.29054],[-38.51304,145.29105],[-38.5133,145.29106],[-38.5134,145.29122],[-38.51346,145.29153],[-38.51342,145.2917],[-38.51339,145.29191],[-38.51351,145.29236],[-38.5137,145.29283],[-38.51407,145.29294],[-38.51424,145.29315],[-38.51441,145.29349],[-38.51448,145.2937],[-38.51451,145.29401],[-38.5145,145.2943],[-38.51432,145.29461]]];
+      const KITE = [[-38.63549,145.73399],[-38.63529,145.73488],[-38.63498,145.73485],[-38.63479,145.7351],[-38.63469,145.73526],[-38.63474,145.73644],[-38.63515,145.73791],[-38.63518,145.73874],[-38.63497,145.73944],[-38.63499,145.74077],[-38.63523,145.74261],[-38.63552,145.74399],[-38.63557,145.74469],[-38.63555,145.74542],[-38.63558,145.74655],[-38.63563,145.74763],[-38.63555,145.74828],[-38.63545,145.74899],[-38.6353,145.74958]];
+      const FI_ROADS = [[[-38.38465,145.28835],[-38.38495,145.29095]],[[-38.3451,145.47135],[-38.34622,145.47111],[-38.34663,145.47092]],[[-38.29581,145.30299],[-38.29651,145.30904],[-38.29689,145.31234]],[[-38.38967,145.38662],[-38.38957,145.38631],[-38.38936,145.38618],[-38.38902,145.38618]],[[-38.3227,145.38326],[-38.32262,145.38394],[-38.32644,145.4161]],[[-38.33925,145.32009],[-38.3397,145.32026],[-38.34,145.32028],[-38.34037,145.32046],[-38.34072,145.32055],[-38.34093,145.32051]],[[-38.34515,145.42358],[-38.35507,145.42167],[-38.36314,145.42011]],[[-38.40349,145.34658],[-38.39976,145.34728],[-38.39498,145.34823]],[[-38.31226,145.42863],[-38.31182,145.42839],[-38.31154,145.42815],[-38.31145,145.42803],[-38.31107,145.42806],[-38.31094,145.42816],[-38.31084,145.42839],[-38.31071,145.4288]],[[-38.35838,145.35741],[-38.35836,145.35743],[-38.35835,145.35748],[-38.35836,145.3576],[-38.35845,145.35844],[-38.35855,145.3592],[-38.35864,145.35996]]];
+      const FI_NAMES = ["Eighth Avenue","Albion Track","Bullock Road","Barge Access Road","Causeway Road","Clump Road","Rain Point Gartsides Track","Long Point Road","Gartsides Track","Scotchmans Road"];
+
+        const kOf = lat => Math.cos(lat * Math.PI / 180);
+        const P2 = a => path(a.map(c => L.latLng(c[0], c[1])));
+
+        // Short-tailed shearwaters coming home to the Cape Woolamai rookery: streams of birds in from the sea,
+        // swirling over the dunes on stiff banking wings, then dropping into their burrows.
+        {
+          const C = [-38.5570, 145.3490], k = kOf(C[0]);
+          const BIRD = '<g class="sb2"><path d="M1 3.2C3.5 2.2 5.5 2.6 7 3.6C8.5 2.6 10.5 2.2 13 3.2C10.6 3.4 8.8 4 7.6 5.2H6.4C5.2 4 3.4 3.4 1 3.2Z" fill="#3b3430"/>' +
+            '<ellipse cx="7" cy="4.4" rx="1.5" ry=".9" fill="#2e2824"/><path d="M8.2 4.2L9.4 4.4L8.2 4.7Z" fill="#2e2824"/></g>';
+          const birds = Array.from({ length: 22 }, () => ({ m: mk('shearwater', [14, 7], [7, 4], BIRD), s: 'sea', t: rnd(0, 25), n: 0, e: 0, a: 0, r: 0, w: 0, laps: 0, tn: 0, te: 0, face: 1 }));
+          groups.push({ box: L.latLngBounds([[C[0] - 0.004, C[1] - 0.006], [C[0] + 0.002, C[1] + 0.003]]), ms: birds.map(b => b.m), step(dt) {
+            for (const b of birds) {
+              b.t -= dt;
+              if (b.s === 'sea' && b.t <= 0 && dt) { // set off from out at sea, south-west
+                b.s = 'in'; const a = rnd(3.6, 4.4), d = rnd(500, 800); b.n = d * Math.sin(a); b.e = d * Math.cos(a);
+                b.r = rnd(50, 140); b.a = Math.atan2(b.n, b.e); b.w = (Math.random() < 0.5 ? -1 : 1) * 14 / b.r; b.laps = rnd(1, 2.5) * Math.PI * 2;
+              }
+              let vn = 0, ve = 0;
+              if (b.s === 'in') {
+                const tn = b.r * Math.sin(b.a), te = b.r * Math.cos(b.a), d = Math.hypot(tn - b.n, te - b.e);
+                if (d < 8) b.s = 'swirl';
+                else { vn = (tn - b.n) / d * 14; ve = (te - b.e) / d * 14; }
+              }
+              if (b.s === 'swirl') {
+                b.a += b.w * dt; b.laps -= Math.abs(b.w) * dt;
+                const rr = b.r + Math.sin(b.a * 3) * 10, nn = rr * Math.sin(b.a), ne = rr * Math.cos(b.a);
+                if (dt) { vn = (nn - b.n) / dt; ve = (ne - b.e) / dt; }
+                if (b.laps <= 0) { b.s = 'land'; const a = rnd(0, Math.PI * 2), d = rnd(0, 70); b.tn = d * Math.sin(a); b.te = d * Math.cos(a); }
+              }
+              if (b.s === 'land') {
+                const d = Math.hypot(b.tn - b.n, b.te - b.e);
+                if (d < 3) { b.s = 'sea'; b.t = rnd(8, 30); }
+                else { vn = (b.tn - b.n) / d * 9; ve = (b.te - b.e) / d * 9; }
+              }
+              b.n += vn * dt; b.e += ve * dt;
+              if (ve) b.face = ve < 0 ? -1 : 1;
+              b.m.setLatLng([C[0] + b.n / M, C[1] + b.e / (M * k)]);
+              cls(b.m, { w: b.face < 0, gone: b.s === 'sea', still: !dt });
+            }
+          } });
+        }
+
+        // Grazing animals (used for the Churchill Island Highland cattle and Clydesdales, and the curlews):
+        // stand, graze or probe head down, a few slow steps, always near home.
+        const grazers = (kind, n, home, radius, size, anchor, html, speed, downState) => {
+          const k = kOf(home[0]);
+          const an = Array.from({ length: n }, (_, i) => ({ m: mk(kind + ' g' + (i % 3), size, anchor, html), y: home[0] + rnd(-radius, radius) / 2 / M,
+            x: home[1] + rnd(-radius, radius) / 2 / (M * k), vy: 0, vx: 0, s: 'stand', t: rnd(0.5, 5), face: Math.random() < 0.5 ? 1 : -1 }));
+          groups.push({ box: L.latLngBounds([[home[0] - radius * 2 / M, home[1] - radius * 2 / (M * k)], [home[0] + radius * 2 / M, home[1] + radius * 2 / (M * k)]]), ms: an.map(b => b.m), step(dt) {
+            for (const b of an) {
+              b.t -= dt;
+              if (b.t <= 0 && dt) {
+                const r = Math.random();
+                if (b.s === 'walk') { b.s = Math.random() < 0.7 ? 'down' : 'stand'; b.t = b.s === 'down' ? rnd(3, 10) : rnd(1.5, 4); }
+                else if (r < 0.4) {
+                  const away = Math.hypot((b.y - home[0]) * M, (b.x - home[1]) * M * k);
+                  const a = away > radius ? Math.atan2((home[0] - b.y) * M, (home[1] - b.x) * M * k) : rnd(0, Math.PI * 2), d = rnd(1, 4);
+                  b.s = 'walk'; b.t = d / speed; b.vy = d * Math.sin(a) / M / b.t; b.vx = d * Math.cos(a) / (M * k) / b.t; b.face = Math.cos(a) < 0 ? -1 : 1;
+                }
+                else { b.s = r < 0.8 ? 'down' : 'stand'; b.t = b.s === 'down' ? rnd(3, 10) : rnd(1.5, 4); }
+              }
+              if (b.s === 'walk') { b.y += b.vy * dt; b.x += b.vx * dt; }
+              b.m.setLatLng([b.y, b.x]);
+              cls(b.m, { w: b.face < 0, still: b.s !== 'walk' || !dt, [downState]: b.s === 'down' });
+            }
+          } });
+        };
+        const LEG = (x, c, w = 1.6) => `<path d="M${x} 10.5V15.2" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+        grazers('cow', 3, [-38.4983, 145.3398], 25, [24, 16], [12, 15],
+          '<ellipse cx="12" cy="15.3" rx="8" ry=".9" fill="#000" opacity=".2"/><g class="cl2">' + LEG(5.5, '#7a3e18', 2) + LEG(15.5, '#7a3e18', 2) + '</g>' +
+          '<path class="ct" d="M3.2 7.5C2 8.5 1.6 10.5 1.8 12" stroke="#8a4a1f" stroke-width="1" fill="none" stroke-linecap="round"/>' +
+          '<path d="M3 8C3 5.2 6 4.2 10 4.3C14 4.4 17 5 17.5 7.5L17.5 10.5C15.5 12 7 12.2 4 11C3.2 10.2 3 9.2 3 8Z" fill="#b5652b"/>' +
+          '<path d="M4 6.5L5 5.6M6.5 5.2L7.4 4.4M9.5 4.9L10.2 4.2M12.5 4.9L13.2 4.3M15 5.4L15.8 4.8M5 10.8L4.6 11.8M8 11.5L7.8 12.4M11 11.6L10.9 12.5M14 11.3L14.2 12.2" stroke="#8e4719" stroke-width=".7" stroke-linecap="round"/>' +
+          '<g class="cl2">' + LEG(7.5, '#8e4719', 2) + LEG(17, '#8e4719', 2) + '</g>' +
+          '<g class="gh2"><path d="M16.5 6.2C18 4.8 20.5 4.8 21.8 6.2L22.6 9C22.4 10.2 21 10.6 19.8 10.3L17.4 9.4Z" fill="#c06c2e"/><ellipse cx="22.2" cy="9.2" rx="1.1" ry=".8" fill="#4a2a18"/>' +
+          '<path d="M17.2 5.8C18.6 7.2 20.6 7.4 22 6.6C20.8 5.6 18.6 5 17.2 5.8Z" fill="#d88a4a"/>' +
+          '<path d="M18.6 5.4C17.4 4 16.6 2.4 17.4 1.2M20.8 5.6C22.4 4.6 23.4 3 23 1.6" stroke="#efe2c4" stroke-width="1" fill="none" stroke-linecap="round"/></g>', 0.6, 'graze');
+        grazers('clydesdale', 2, [-38.5003, 145.3371], 25, [26, 22], [13, 21],
+          '<ellipse cx="13" cy="21.2" rx="9" ry="1" fill="#000" opacity=".2"/><g class="cl2"><path d="M6.5 13V19.5M17.5 13V19.5" stroke="#4e2c17" stroke-width="2" stroke-linecap="round"/>' +
+          '<path d="M6.5 18.5V20.6M17.5 18.5V20.6" stroke="#f4f1ea" stroke-width="2.8" stroke-linecap="round"/></g>' +
+          '<path class="ct" d="M3.5 9C2 10 1.3 12.5 1.6 15" stroke="#1d1410" stroke-width="1.6" fill="none" stroke-linecap="round"/>' +
+          '<path d="M3.5 10C3.3 7.2 6 6 10.5 6C15 6 18.5 6.6 19.5 8.8L19.2 13C17 14.6 8 14.8 4.8 13.6C3.9 12.6 3.6 11.4 3.5 10Z" fill="#6b3f22"/>' +
+          '<g class="cl2"><path d="M8.5 13.2V19.5M19 13V19.5" stroke="#5c341c" stroke-width="2.2" stroke-linecap="round"/><path d="M8.5 18.2V20.6M19 18.2V20.6" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>' +
+          '<g class="gh2"><path d="M17.5 8.2C18.5 5.5 19.5 3.2 21.2 2.4C22.6 2 23.4 2.8 23.6 4L25 8.2C25.2 9.2 24.4 9.8 23.4 9.5L21.6 7.2C20.8 8.4 20 9.6 19.4 10.8Z" fill="#6b3f22"/>' +
+          '<path d="M17.8 7.8C18.6 5.2 19.8 3 21 2.5L20.2 4.5C19.6 6 19 7.4 18.6 8.6Z" fill="#1d1410"/><path d="M23.2 3.6L24.6 8.2" stroke="#fff" stroke-width=".8" stroke-linecap="round"/>' +
+          '<path d="M21.2 2.5L21.6 1.2L22.3 2.3Z" fill="#5c341c"/><circle cx="22.4" cy="4" r=".35" fill="#000"/></g>', 0.8, 'graze');
+
+        // Eastern curlews on the Rhyll Inlet mudflats: slow steps, probing deep with that long curved bill.
+        grazers('curlew', 5, [-38.4566, 145.3031], 40, [18, 14], [7, 13],
+          '<ellipse cx="7" cy="13.3" rx="4" ry=".7" fill="#000" opacity=".2"/><g class="cl2"><path d="M6 9L5.4 13M8 9L8.6 13" stroke="#6f7478" stroke-width=".8" stroke-linecap="round"/></g>' +
+          '<path d="M1.2 6.8L0 6.2L1.2 7.8Z" fill="#6b5a45"/><path d="M1.2 7C1.6 5 4 4 7 4.3C9.2 4.5 10.5 5.5 10.2 7.2C9.8 8.8 8 9.6 5.8 9.5C3.5 9.4 1.6 8.6 1.2 7Z" fill="#9c8464"/>' +
+          '<path d="M3 6L4.5 5.4M5 7L6.6 6.4M7 5.6L8.4 5.2M4 8L5.4 7.6" stroke="#6b5a45" stroke-width=".5" stroke-linecap="round"/>' +
+          '<g class="gh2"><path d="M9 5.4C9.6 3.6 10.6 2.6 11.8 2.6C12.8 2.7 13.2 3.5 12.8 4.3C12 4.6 11.2 5.2 10.6 6.4Z" fill="#a18a6a"/><circle cx="11.9" cy="3.4" r=".3" fill="#111"/>' +
+          '<path d="M12.8 3.8C14.6 4.2 16.2 5.4 17.2 7.4" stroke="#3a2e24" stroke-width=".7" fill="none" stroke-linecap="round"/></g>', 0.4, 'probe');
+
+        // Surfers at Woolamai and Smiths Beach: paddle out, sit waiting on the board, catch a wave and ride it
+        // in on an angle, the odd wipeout, then paddle back out. The sea is to the right of each coastline.
+        const SURFER = '<g class="sw2"><path d="M1 9.6Q7 7.8 13 9.6" stroke="#fff" stroke-width="1.4" fill="none" opacity=".9" stroke-linecap="round"/></g>' +
+          '<path d="M1.5 9.2C4 8.6 9 8.6 12.5 9.2C9 9.8 4 9.8 1.5 9.2Z" fill="#f2e6c4" stroke="#c9b68a" stroke-width=".3"/>' +
+          '<g class="pp"><path d="M3.5 8.2C5 7.4 8 7.4 9.5 8L9.4 8.8H3.6Z" fill="#1a1a1a"/><circle cx="10.3" cy="7.8" r=".9" fill="#d9a27a"/></g>' +
+          '<g class="ps"><path d="M6.2 8.6L6.6 5.6C6.8 4.8 7.8 4.6 8.2 5.4L8.4 8.6Z" fill="#1a1a1a"/><circle cx="7.4" cy="4.2" r=".9" fill="#d9a27a"/><path d="M6.4 8.8L4.6 9.6M8.2 8.8L9.8 9.6" stroke="#1a1a1a" stroke-width=".7"/></g>' +
+          '<g class="pr"><path d="M5 9L6.4 6.4L5.8 3.8C6.2 3 7 3 7.4 3.6L8.2 6.2L9.6 9" stroke="#1a1a1a" stroke-width="1" fill="none" stroke-linecap="round"/><circle cx="6.6" cy="2.6" r=".9" fill="#d9a27a"/>' +
+          '<path d="M6.2 4.6L3.8 5.2M7.6 4.6L10.2 4" stroke="#1a1a1a" stroke-width=".6" stroke-linecap="round"/></g>';
+        SURF.forEach((line, zi) => {
+          if (line.length < 2) return;
+          const P = P2(line), lo = P.len * 0.35, hi = P.len * 0.65;
+          const guys = Array.from({ length: 3 }, () => ({ m: mk('surfer', [14, 11], [7, 9], SURFER), d: rnd(lo, hi), off: -rnd(100, 150), s: 'sit', t: rnd(2, 12), vd: 0, vo: 0, face: 1 }));
+          groups.push({ box: P.box.pad(0.3), ms: guys.map(b => b.m), step(dt) {
+            for (const b of guys) {
+              b.t -= dt;
+              if (b.t <= 0 && dt) {
+                const paddle = () => { const to = -rnd(100, 150); b.s = 'paddle'; b.vd = rnd(-0.4, 0.4); b.vo = -2; b.t = Math.max(1, (b.off - to) / 2); };
+                if (b.s === 'sit') { b.s = 'ride'; b.t = rnd(4, 8); b.vd = (Math.random() < 0.5 ? -1 : 1) * 6; b.vo = 9; }
+                else if (b.s === 'ride') { if (Math.random() < 0.3) { b.s = 'wipe'; b.t = 1.6; } else paddle(); }
+                else if (b.s === 'wipe') paddle();
+                else { b.s = 'sit'; b.t = rnd(6, 18); } // back out the back, waiting for a set
+              }
+              if (b.s === 'ride' || b.s === 'paddle') { b.d = clamp(b.d + b.vd * dt, lo, hi); b.off = clamp(b.off + b.vo * dt, -160, -25); }
+              if (b.s === 'ride' && b.off >= -25) b.t = Math.min(b.t, 0.01);
+              const p = P.at(b.d, b.off);
+              b.m.setLatLng(p.ll);
+              if (b.s === 'ride') b.face = b.vd * p.east < 0 ? -1 : 1;
+              cls(b.m, { w: b.face < 0, still: !dt, sit: b.s === 'sit' || !dt, ride: b.s === 'ride' && !!dt, paddle: b.s === 'paddle' && !!dt, gone: b.s === 'wipe' });
+            }
+          } });
+        });
+
+        // Kitesurfers on Anderson Inlet, Inverloch: reaching back and forth across the inlet, a pause to turn at
+        // each end, and now and then a big jump. The inlet is to the right of the shoreline.
+        if (KITE.length > 1) {
+          const P = P2(KITE);
+          const KITER = c => `<path d="M2 4.5C5 1 15 1 18 4.5" stroke="${c}" stroke-width="2.4" fill="none" stroke-linecap="round"/>` +
+            '<path d="M2.6 5L9.4 18.8M17.4 5L10.6 18.8" stroke="#555" stroke-width=".25"/>' +
+            '<g class="kr"><path d="M8.5 22.6L13.5 22" stroke="#222" stroke-width="1.1" stroke-linecap="round"/><path d="M10 22.2L10.6 19.6L10 17.4C10.2 16.6 11 16.6 11.2 17.2L11.6 19.6L12.4 22" stroke="#1a1a1a" stroke-width=".9" fill="none" stroke-linecap="round"/>' +
+            '<circle cx="10.4" cy="16.4" r=".8" fill="#d9a27a"/><path d="M10.6 18.4L10 18.8" stroke="#1a1a1a" stroke-width=".6"/></g>' +
+            '<path class="ksp" d="M6 23.2Q8.5 22.2 10 23.4" stroke="#fff" stroke-width=".9" fill="none" opacity=".9"/><path d="M4 23.6Q11 22.8 18 23.6" stroke="#fff" stroke-width=".5" fill="none" opacity=".7"/>';
+          const kit = ['#ff3d7f', '#2ec4b6', '#ffb703'].map(c => ({ m: mk('kiter', [20, 24], [10, 23], KITER(c)), d: rnd(0.2, 0.8) * P.len, off: -rnd(150, 350), dir: Math.random() < 0.5 ? -1 : 1, s: 'ride', t: rnd(3, 8) }));
+          groups.push({ box: P.box.pad(0.5), ms: kit.map(b => b.m), step(dt) {
+            for (const b of kit) {
+              b.t -= dt;
+              if (b.t <= 0 && dt) {
+                if (b.s === 'ride') { b.s = Math.random() < 0.3 ? 'jump' : 'ride'; b.t = b.s === 'jump' ? 1.4 : rnd(3, 8); }
+                else if (b.s === 'jump') { b.s = 'ride'; b.t = rnd(3, 8); }
+                else { b.s = 'ride'; b.t = rnd(3, 8); }
+              }
+              if (b.s === 'ride' || b.s === 'jump') {
+                b.d += b.dir * 10 * dt; b.off = clamp(b.off + rnd(-2, 2) * dt, -380, -120);
+                if (b.d < P.len * 0.05 || b.d > P.len * 0.95) { b.d = clamp(b.d, P.len * 0.05, P.len * 0.95); b.dir = -b.dir; b.s = 'turn'; b.t = 1.2; }
+              }
+              const p = P.at(b.d, b.off);
+              b.m.setLatLng(p.ll);
+              cls(b.m, { w: b.dir * p.east < 0, still: b.s === 'turn' || !dt, jump: b.s === 'jump' && !!dt });
+            }
+          } });
+        }
+
+        // A small dinosaur on the rocks at Eagles Nest, Inverloch, where Australia's first dinosaur bone was found
+        // in 1903: quick dashes, a stop to look round with a head bob, a sniff at the ground.
+        {
+          const HOME = [-38.6688, 145.6713], k = kOf(HOME[0]);
+          const DINO = '<ellipse cx="11" cy="13.3" rx="6" ry=".8" fill="#000" opacity=".22"/>' +
+            '<g class="dl1"><path d="M9.5 8.5L8.6 11.2L9.4 13" stroke="#4d5a2e" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>' +
+            '<path d="M.5 6.2C3 6.4 6 6.8 8 7.2L8 9.2C5 8.8 2.5 7.6 .5 6.2Z" fill="#6f7f3f"/>' +
+            '<path d="M7 7C7.6 5.2 10 4.6 12.5 5.2C14 5.6 14.6 7 14 8.4C13 9.8 10 10.2 8.4 9.6C7.4 9.2 7 8.2 7 7Z" fill="#7d8f47"/>' +
+            '<path d="M8.5 6.2L9.4 5.6M10.6 5.4L11.4 5.1M12.6 5.6L13.2 5.5" stroke="#5a6a2c" stroke-width=".6" stroke-linecap="round"/>' +
+            '<g class="dl2"><path d="M11 9.2L10.6 11.4L11.6 13" stroke="#5f6d36" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>' +
+            '<path d="M13.4 8L14.6 9.4" stroke="#5f6d36" stroke-width=".6" stroke-linecap="round"/>' +
+            '<g class="dh"><path d="M12.8 5.6C13.6 4 14.6 2.8 16 2.6C17.4 2.4 19.2 3 19.8 3.8C19.6 4.6 18.4 4.8 17.2 4.8C16.2 5 15.2 6 14.4 7Z" fill="#8a9c52"/>' +
+            '<circle cx="16.4" cy="3.3" r=".4" fill="#111"/><path d="M17.6 4.5L19.6 4" stroke="#4d5a2e" stroke-width=".3"/></g>';
+          const m = mk('dino', [22, 14], [11, 13], DINO);
+          let y = HOME[0], x = HOME[1], vy = 0, vx = 0, s = 'look', t = rnd(1, 3), face = 1;
+          groups.push({ box: L.latLngBounds([[HOME[0] - 3e-4, HOME[1] - 3e-4], [HOME[0] + 3e-4, HOME[1] + 3e-4]]), ms: [m], step(dt) {
+            t -= dt;
+            if (t <= 0 && dt) {
+              const r = Math.random();
+              if (s === 'dash') { s = r < 0.6 ? 'look' : 'sniff'; t = rnd(1, 3); }
+              else if (r < 0.55) {
+                const away = Math.hypot((y - HOME[0]) * M, (x - HOME[1]) * M * k);
+                const a = away > 20 ? Math.atan2((HOME[0] - y) * M, (HOME[1] - x) * M * k) + rnd(-0.6, 0.6) : rnd(0, Math.PI * 2), d = rnd(4, 12);
+                s = 'dash'; t = d / 6; vy = d * Math.sin(a) / M / t; vx = d * Math.cos(a) / (M * k) / t; face = Math.cos(a) < 0 ? -1 : 1;
+              }
+              else { s = r < 0.8 ? 'look' : 'sniff'; t = rnd(1, 3); }
+            }
+            if (s === 'dash') { y += vy * dt; x += vx * dt; }
+            m.setLatLng([y, x]);
+            cls(m, { w: face < 0, still: s !== 'dash' || !dt, look: s === 'look' && !!dt, sniff: s === 'sniff' });
+          } });
+        }
+
+        // The ferry: Cowes to Stony Point, across to Tankerton on French Island and back to Cowes, on the real
+        // route, slowing into each pier and waiting there a while.
+        {
+          const P = P2(FERRY), pts = FERRY.map(c => L.latLng(c[0], c[1]));
+          const legEnd = [];
+          let acc = 0;
+          for (let i = 1; i < pts.length; i++) { acc += pts[i - 1].distanceTo(pts[i]); if ([12, 16].includes(i)) legEnd.push(acc); } // Stony Point, Tankerton
+          const STOPS = [0, ...legEnd, P.len];
+          const FERRYART = '<path class="fwk" d="M0 11.6Q5 10.6 9 11.8" stroke="#fff" stroke-width="1" fill="none" opacity=".85"/>' +
+            '<path d="M4 8.5H28L25.5 12H6.5Z" fill="#173b6b"/><path d="M4 8.5H28L27.6 9.4H4.5Z" fill="#fff"/>' +
+            '<path d="M9 8.5V5.5C9 5 9.4 4.6 9.9 4.6H22C22.6 4.6 23 5 23.2 5.6L24.2 8.5Z" fill="#f4f4f0"/>' +
+            '<path d="M10.5 5.6H13M14 5.6H16.5M17.5 5.6H20M21 5.6H22.6" stroke="#2b5f8a" stroke-width="1.1"/>' +
+            '<path d="M14 4.6V2.6H17V4.6Z" fill="#d23a2f"/><path d="M2 12.4Q15 11.6 30 12.4" stroke="#fff" stroke-width=".6" fill="none" opacity=".7"/>';
+          const m = mk('ferry', [30, 14], [15, 12], FERRYART);
+          let d = rnd(0, P.len), wait = 0, sp = 0;
+          groups.push({ box: P.box, ms: [m], step(dt) {
+            if (wait > 0) { wait -= dt; sp = 0; }
+            else if (dt) {
+              const next = STOPS.find(s => s > d + 0.5) ?? P.len, prev = [...STOPS].reverse().find(s => s <= d) ?? 0;
+              const want = Math.min(12, 1.5 + Math.min(next - d, d - prev) * 0.04);
+              sp += clamp(want - sp, -2 * dt, 1.5 * dt);
+              d += sp * dt;
+              if (d >= next - 0.5) { d = next >= P.len ? 0 : next; wait = 20; }
+            }
+            const p = P.at(d);
+            m.setLatLng(p.ll);
+            cls(m, { w: p.east < 0, still: wait > 0 || !dt });
+          } });
+        }
+
+        // Ten Frenchmen, each strolling a different road or track on French Island: striped shirt, red scarf,
+        // beret, baguette. They stroll, stop, wave the baguette to make a point, and now and then take a bite.
         const FRENCH = '<ellipse cx="6" cy="21.2" rx="3.5" ry=".8" fill="#000" opacity=".22"/>' +
           '<g class="fl"><path d="M5.2 14L4.6 20.6H6.2" stroke="#1b1b1b" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>' +
           '<g class="fr"><path d="M6.8 14L7.4 20.6H9" stroke="#1b1b1b" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>' +
@@ -1376,24 +1601,23 @@
           '<g class="fa"><path d="M7.8 8.6L9.2 11.6" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/><path d="M8.2 9.4L8.9 10.9" stroke="#1f4fa8" stroke-width=".6"/>' +
           '<path d="M8 14.2L12.2 6.6" stroke="#d9a35a" stroke-width="1.6" stroke-linecap="round"/><path d="M9.3 11.4L10 11.9M10.2 9.8L10.9 10.3M11.1 8.2L11.8 8.7" stroke="#b57b35" stroke-width=".45"/>' +
           '<circle cx="9.3" cy="11.8" r=".75" fill="#f1c9a5"/></g>';
-        const m = mk('frenchman', [12, 22], [6, 21], FRENCH);
-        let y = HOME[0], x = HOME[1], vy = 0, vx = 0, s = 'pause', t = rnd(1, 3), face = 1;
-        groups.push({ box: L.latLngBounds([[HOME[0] - 2e-4, HOME[1] - 2e-4], [HOME[0] + 2e-4, HOME[1] + 2e-4]]), ms: [m], step(dt) {
-          t -= dt;
-          if (t <= 0 && dt) {
-            const r = Math.random();
-            if (s === 'stroll') { s = r < 0.45 ? 'gesture' : r < 0.7 ? 'bite' : 'pause'; t = s === 'bite' ? 1.4 : rnd(1.5, 3.5); }
-            else if (r < 0.7) {
-              const away = Math.hypot((y - HOME[0]) * M, (x - HOME[1]) * M * k);
-              const a = away > 15 ? Math.atan2((HOME[0] - y) * M, (HOME[1] - x) * M * k) + rnd(-0.5, 0.5) : rnd(0, Math.PI * 2), d = rnd(4, 10);
-              s = 'stroll'; t = d / 1.2; vy = d * Math.sin(a) / M / t; vx = d * Math.cos(a) / (M * k) / t; face = Math.cos(a) < 0 ? -1 : 1;
+        FI_ROADS.forEach((road, i) => {
+          if (road.length < 2) return;
+          const P = P2(road), m = mk('frenchman f' + (i % 3), [12, 22], [6, 21], FRENCH);
+          let d = rnd(0, P.len), dir = Math.random() < 0.5 ? -1 : 1, s = 'stroll', t = rnd(2, 8);
+          groups.push({ box: P.box.pad(0.2), ms: [m], step(dt) {
+            t -= dt;
+            if (t <= 0 && dt) {
+              const r = Math.random();
+              if (s === 'stroll') { s = r < 0.45 ? 'gesture' : r < 0.7 ? 'bite' : 'pause'; t = s === 'bite' ? 1.4 : rnd(1.5, 3.5); }
+              else { s = 'stroll'; t = rnd(4, 12); if (Math.random() < 0.3) dir = -dir; }
             }
-            else { s = r < 0.85 ? 'gesture' : 'pause'; t = rnd(1.5, 3); }
-          }
-          if (s === 'stroll') { y += vy * dt; x += vx * dt; }
-          m.setLatLng([y, x]);
-          cls(m, { w: face < 0, still: s !== 'stroll' || !dt, gesture: s === 'gesture' && !!dt, bite: s === 'bite' });
-        } });
+            if (s === 'stroll') { d += dir * 1.2 * dt; if (d < 0 || d > P.len) { d = clamp(d, 0, P.len); dir = -dir; } }
+            const p = P.at(d, 3); // on the verge
+            m.setLatLng(p.ll);
+            cls(m, { w: dir * p.east < 0, still: s !== 'stroll' || !dt, gesture: s === 'gesture' && !!dt, bite: s === 'bite' });
+          } });
+        });
       }
 
       // Purple swamphens at Purple Hen Wines: high-stepping about, flicking their tails to flash the white
