@@ -166,6 +166,12 @@ async function tick(env) {
 export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
+    // Visit count: one POST per app open. Stores a day total per country and nothing else (no address, cookie or ID).
+    if (path === '/api/open') {
+      if (request.method !== 'POST') return new Response(null, { status: 405 });
+      try { env.OPENS?.writeDataPoint({ indexes: [new Date().toISOString().slice(0, 10)], blobs: [request.cf?.country || '??'], doubles: [1] }); } catch (e) { console.error(e); }
+      return new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } });
+    }
     if (path.startsWith('/api/')) {
       if (!env.DB) return json({ error: 'The database is not set up yet.' }, 503);
       try { return await api(request, env, path); } catch (e) { console.error(e); return json({ error: 'Something went wrong. Try again soon.' }, 500); }

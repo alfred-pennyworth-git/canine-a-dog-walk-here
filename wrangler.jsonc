@@ -11,6 +11,8 @@
   "d1_databases": [{ "binding": "DB", "database_name": "dogwalk", "database_id": "879040ce-6e65-4db2-acd8-b879fa613e8c" }],
   // Send due alerts every 5 minutes.
   "triggers": { "crons": ["*/5 * * * *"] },
+  // Visit counts (Workers Analytics Engine). One data point per app open: the day and the country code only.
+  "analytics_engine_datasets": [{ "binding": "OPENS", "dataset": "dogwalk_opens" }],
   "observability": { "enabled": false },
   "preview_urls": true
 }

@@ -72,6 +72,7 @@ Checked with axe-core 4.14 (WCAG 2.1 AA): no violations in the list or place vie
 `VERSION` and `RELEASED` in app.js show on the About page. For each release, bump them and `CACHE` in
 sw.js (`dogwalk-<version>`) together; `bundle.py` refuses to build if they differ. 0.x = trial, 1.0 = public launch.
 
+- 0.16.22, 2 Jan 2027: visits are counted on the site's own Worker (daily total per country, no outside script, no identifiers); Cloudflare Web Analytics removed.
 - 0.16.21, 2 Jan 2027: seasonal easter eggs: shearwaters 23 Sep to 28 Apr, whales May to October, plover chicks in summer, seal pups in November and December, koala joeys in spring and summer, goslings June to November, pobblebonks quiet in winter, a full MotoGP grid on the third weekend of October, more surfers and kitesurfers in the summer holidays.
 - 0.16.20, 2 Jan 2027: easter eggs: dog walkers on beaches and trails in the town-button areas, dogs on or off lead by each place's own holiday dog-coast rules (off-lead dogs roam up to 40 m from their owner); mangroves show the tide (added in 0.16.19); the Victorian Desalination Plant with its hidden 1.2 km intake and 1.5 km outlet tunnels drawn to scale; V/Line route 515 coaches Lang Lang - Anderson - Cowes and Wonthaggi - Inverloch on the December 2024 timetable (newest copy found).
 - 0.16.19, 2 Jan 2027: easter egg: dirt jumps off Boobialla Road near Surf Beach, with three riders jumping (and the odd whip).
@@ -129,7 +130,7 @@ sw.js (`dogwalk-<version>`) together; `bundle.py` refuses to build if they diffe
 - 0.10.5, 1 Jan 2027: Wetlands Farm, Rhyll (was Wild Food Farm; dog friendly, local report). Sources can be a
   report with no link.
 - 0.10.4, 1 Jan 2027: backup map (phones without WebGL) in dark mode keeps land lighter than the sea.
-- 0.10.3, 1 Jan 2027: Cloudflare Web Analytics on.
+- 0.10.3, 1 Jan 2027: Cloudflare Web Analytics on (replaced in 0.16.22 by counting on the site's own Worker).
 - 0.10.2, 1 Jan 2027: dark map with lighter land and a deeper blue sea (more contrast); "Report at my location"
   says how far outside Bass Coast the phone puts you, and how accurate that is, instead of just refusing.
 - 0.10.1, 1 Jan 2027: first version on Cloudflare. The map works with hosts that ignore byte ranges (Cloudflare
@@ -164,8 +165,11 @@ on first use.
 - Static assets ignore byte ranges (the whole map file comes back with status 200 and no content type); app.js
   handles that. Keep the map file under 25 MiB (the static-asset limit).
 - Still to do: alerts on a real phone and a snake report.
-- Web Analytics: on since 1 Jan 2027 (one script line at the end of index.html, cookie-free; the About page says
-  visits are counted). Dashboard: Analytics & logs > Web analytics.
+- Visit counts (from 0.16.22): the app sends one POST to `api/open` when it opens; worker.js writes one Analytics Engine
+  data point (dataset `dogwalk_opens`, binding `OPENS`): the UTC day and the country code, nothing else. No script from
+  another site. Read it in the dashboard (Analytics & logs > Analytics Engine) or with the SQL API, e.g.
+  `SELECT index1 AS day, blob1 AS country, SUM(_sample_interval) AS opens FROM dogwalk_opens GROUP BY day, country ORDER BY day DESC`.
+  Turn off Web Analytics for the site in the dashboard (it was on from 1 Jan 2027 to 2 Jan 2027).
 
 ## Publishing
 

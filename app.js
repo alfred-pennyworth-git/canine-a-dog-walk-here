@@ -2770,7 +2770,7 @@
   }
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
   // WHATSNEW is shown once, in the "Updated" note, to people who had an older version. Leave it '' for no note.
-  const VERSION = '0.16.21', RELEASED = '2027-01-02';
+  const VERSION = '0.16.22', RELEASED = '2027-01-02';
   const WHATSNEW = '';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
@@ -2956,7 +2956,7 @@
         '<li>Your location is used on your phone only, to sort places by distance. It is not sent anywhere, unless you choose to report a snake or suggest a place at your location.</li>' +
         '<li>Snake reports hold only the spot and the time, are public for 24 hours, then deleted. To stop spam, a scrambled code of your connection is kept for up to a day; it cannot be turned back into your internet address.</li>' +
         '<li>Favourites, text size and colours are stored on your phone only. If you turn on alerts, the server keeps your phone\'s notification address and the alert times and place names until you turn them off. Alerts travel through your phone\'s notification service (Google on Android, Apple on iPhone), encrypted so that service cannot read them.</li>' +
-        '<li>Visits are counted with Cloudflare Web Analytics, which uses no cookies and does not follow you across sites.</li>' +
+        '<li>Each time the app opens, this site\'s own server adds one to a daily total for your country. Nothing about you is stored and no outside service is involved.</li>' +
         '<li>The map of Bass Coast comes from this site and is saved on your phone (about 10 MB) after your first visit, so it works with no signal. No map company sees where you look. Phones with Data Saver on skip saving it. Phones that cannot draw this map get plain OpenStreetMap pictures instead, loaded from OpenStreetMap\'s servers.</li>' +
         `<li>The app is hosted by Cloudflare (a US company). Like any website host, it sees your internet address when you connect; the app does not keep it. Questions, or a request to delete something: <a href="mailto:${CONTACT}">${esc(CONTACT)}</a>.</li></ul>`) +
       SEC('abs', 'Source code', '<p>Canine a Dog Walk Here? is open source. Anyone can check how it works or reuse it: ' +
@@ -3149,6 +3149,8 @@
     $(id).onclick = e => { if (e.target === $(id)) $(id).close(); }; // tap outside closes
   }
   installReady = true;
+  // Visit count: one small request per app open, answered by this site's own Worker (api/open); no body, no identifiers.
+  try { fetch('api/open', { method: 'POST', keepalive: true }).catch(() => {}); } catch (e) {}
   // ---- "Updated" note: once, for people who had an older version (not on a first visit)
   // Versions before 0.16.10 kept no seenVersion; a page already run by the offline worker means a returning visitor.
   const seen = store.get('seenVersion') || (navigator.serviceWorker?.controller ? 'older' : null);
