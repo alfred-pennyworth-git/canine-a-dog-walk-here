@@ -1950,6 +1950,45 @@
           } });
         }
 
+        // Dirt jumps off Boobialla Road, near Surf Beach (made up, like the rest): three jumps in a row and riders
+        // lapping back and forth, launching off each lip, landing nose-down, now and then throwing a whip.
+        {
+          const A = [-38.51391, 145.31075], B = [-38.51391, 145.31155], P = P2([A, B]);
+          const JUMPS = [0.25, 0.5, 0.75].map(f => f * P.len), LIFT = 7; // metres either side of a lip that a rider is in the air
+          const JUMP = '<path d="M1 7.6C4 7.4 7 4.2 10.5 1.6C11.4 1.2 12 1.6 12.2 2.4L14 7.6Z" fill="#8a6a45"/><path d="M14 7.6C15.5 5.6 17 4.8 19 7.6Z" fill="#7a5c3b"/>' +
+            '<path d="M2 7.8H19" stroke="#6b5034" stroke-width=".6"/><path d="M5 6.4L6.2 6M8 4.4L9 4" stroke="#a88a62" stroke-width=".5"/>';
+          const jumps = JUMPS.map(d => { const m = mk('dirtjump', [20, 8], [10, 7.6], JUMP); m.setLatLng(P.at(d).ll); return m; });
+          const BIKE = c => '<g class="db"><circle cx="4.5" cy="11" r="2.6" fill="none" stroke="#1a1a1a" stroke-width="1.2"/><circle cx="15.5" cy="11" r="2.6" fill="none" stroke="#1a1a1a" stroke-width="1.2"/>' +
+            `<path d="M4.5 11L8 7H13L15.5 11" stroke="#555" stroke-width=".9" fill="none"/><path d="M7 6.6H13.6L15.6 5L14.6 7.6H7.6Z" fill="${c}"/><path d="M15.4 4.6L16.6 8.6" stroke="#444" stroke-width=".8"/>` +
+            `<path d="M9.2 6.4L10 3.6L12.6 4.2" stroke="#1d2a3a" stroke-width="1.3" fill="none" stroke-linecap="round"/><path d="M10 6.6L11.2 9.2" stroke="#1d2a3a" stroke-width="1.2" stroke-linecap="round"/>` +
+            `<circle cx="10.2" cy="2.4" r="1.5" fill="${c}"/><path d="M10.9 2.1L12.2 2.5" stroke="#222" stroke-width=".6"/></g>` +
+            '<path class="dust" d="M0 13Q2 11.4 4 13.2" stroke="#b89b72" stroke-width="1" fill="none" opacity=".8"/>';
+          const riders = ['#ff6a00', '#1e88e5', '#43a047'].map((c, i) => ({ m: mk('dirtbike', [20, 14], [10, 13], BIKE(c)), d: i * P.len / 3, dir: i % 2 ? -1 : 1,
+            sp: rnd(7, 9), turn: 0, whip: 0, wait: rnd(0, 2) }));
+          groups.push({ box: P.box.pad(1), ms: jumps.concat(riders.map(r => r.m)), step(dt) {
+            for (const r of riders) {
+              if (r.wait > 0) { r.wait -= dt; }
+              else if (r.turn > 0) { r.turn -= dt; if (r.turn <= 0) r.dir = -r.dir; }
+              else if (dt) {
+                r.d += r.dir * r.sp * dt;
+                if (r.d < 0 || r.d > P.len) { r.d = clamp(r.d, 0, P.len); r.turn = rnd(0.8, 1.6); r.sp = rnd(7, 9); }
+              }
+              // in the air over a jump: up and down, nose up on take-off and down for the landing
+              let lift = 0, tilt = 0;
+              for (const j of JUMPS) {
+                const u = (r.d - j) * r.dir + LIFT * 0.3; // take off a little before the lip
+                if (u > 0 && u < LIFT * 2) { const f = u / (LIFT * 2); lift = 9 * Math.sin(Math.PI * f); tilt = -18 + 36 * f; if (f < 0.05 && Math.random() < 0.25) r.whip = 1; }
+              }
+              if (!lift) r.whip = 0;
+              const p = P.at(r.d, rnd(-0.02, 0.02));
+              r.m.setLatLng(p.ll);
+              const db = r.m.getElement()?.querySelector('.db');
+              if (db) db.style.transform = lift ? `translateY(${(-lift).toFixed(1)}px) rotate(${tilt.toFixed(0)}deg)${r.whip ? ` skewY(${(14 * Math.sin(Math.PI * Math.min(1, lift / 9))).toFixed(0)}deg)` : ''}` : '';
+              cls(r.m, { w: r.dir * p.east < 0, still: r.wait > 0 || r.turn > 0 || !dt, air: lift > 0, turning: r.turn > 0 });
+            }
+          } });
+        }
+
         // Thirty Frenchmen, each strolling a different road or track on French Island: striped shirt, red scarf,
         // beret, baguette. They stroll, stop, wave the baguette to make a point, and now and then take a bite.
         const FRENCH = '<ellipse cx="6" cy="21.2" rx="3.5" ry=".8" fill="#000" opacity=".22"/>' +

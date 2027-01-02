@@ -664,4 +664,10 @@ textarea.textin { resize: vertical; min-height: 6em; }
 .critter.mangrove.tmid .roots { opacity: 1; }
 .critter.mangrove.tmid .mud { opacity: .5; }
 .critter.mangrove.thi .wat { opacity: .75; }
+.dirtjump svg { filter: drop-shadow(0 0 .8px rgba(0,0,0,.35)); }
+.dirtbike svg { overflow: visible; filter: drop-shadow(0 0 1px rgba(255,255,255,.8)); }
+.dirtbike .db { transform-origin: 10px 11px; transition: transform .05s linear; }
+.dirtbike .dust { opacity: 0; }
+.dirtbike.turning .dust { opacity: .8; animation: wake .3s ease-in-out infinite alternate; }
+.dirtbike:not(.still):not(.air) .dust { opacity: .5; }
 @media (prefers-reduced-motion: reduce) { .critter * { animation: none !important; } }
