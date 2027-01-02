@@ -1090,7 +1090,7 @@
       } });
     }
 
-    // ---- more easter eggs: motorcycles, whales, seals, an echidna, koalas, purple swamphens
+    // ---- more easter eggs: motorcycles, whales, seals, an echidna, koalas, crayfish, purple swamphens
     const pip = (ring, y, x) => {
       let r = false;
       for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -1295,6 +1295,40 @@
             if (b.s === 'walk') { b.y += b.vy * dt; b.x += b.vx * dt; }
             b.m.setLatLng([b.y, b.x]);
             cls(b.m, { w: b.face < 0, still: b.s !== 'walk' || !dt, ground: b.s === 'down' || b.s === 'walk', sleep: b.s === 'sleep', chew: b.s === 'chew' && !!dt, scratch: b.s === 'scratch' && !!dt });
+          }
+        } });
+      }
+
+      // Crayfish in Bourne Creek under the Kilcunda Trestle Bridge: creeping along the bottom, antennae swaying,
+      // stopping to pick at food with their claws, and now and then a tail-flip backwards to escape.
+      {
+        const P = path([[-38.55475, 145.48213], [-38.55482, 145.4817], [-38.55498, 145.48148], [-38.55526, 145.48141], [-38.5555, 145.48145]].map(c => L.latLng(c[0], c[1])));
+        const CRAY = '<ellipse cx="10" cy="9.3" rx="7" ry=".7" fill="#000" opacity=".2"/>' +
+          '<path class="cl" d="M8 7.5L7 9.6M10 7.6L9.6 9.7M12 7.5L12.4 9.6" stroke="#5a2a1f" stroke-width=".6" stroke-linecap="round"/>' +
+          '<path d="M1 6.5L0 5L.2 8.2Z" fill="#a0492f"/><path d="M1 6.5C1.5 5 3 4.6 5 4.7L8 5V8H4C2.5 8 1.2 7.5 1 6.5Z" fill="#8a3a28"/>' +
+          '<path d="M3 4.9V7.9M5 4.8V8" stroke="#5a2a1f" stroke-width=".4"/>' +
+          '<path d="M7.5 5C9.5 4 13 4 15 5L16 6.5L15 8C13 8.5 9.5 8.5 7.5 8Z" fill="#9a4430"/>' +
+          '<g class="cc"><path d="M15 6.5L18 5.6C19.2 5.3 19.8 6 19.4 6.7L18.2 7.2L16 7.3Z" fill="#a84c33"/></g>' +
+          '<g class="ca"><path d="M15.5 5.2C17 3 18.5 1.5 20 .8M15.6 5.4C16.6 3.6 17.6 2.6 19 2.2" stroke="#7a3322" stroke-width=".5" fill="none"/></g>' +
+          '<circle cx="15.2" cy="5.2" r=".38" fill="#111"/>';
+        const crays = Array.from({ length: 3 }, (_, i) => ({ m: mk('crayfish c' + i, [20, 10], [10, 9], CRAY), d: rnd(2, 30), off: rnd(-2, 2), dir: Math.random() < 0.5 ? -1 : 1, s: 'rest', t: rnd(1, 4) }));
+        groups.push({ box: P.box.pad(0.5), ms: crays.map(b => b.m), step(dt) {
+          for (const b of crays) {
+            b.t -= dt;
+            if (b.t <= 0 && dt) {
+              const r = Math.random();
+              if (b.s === 'flip') { b.s = 'rest'; b.t = rnd(2, 5); }
+              else if (b.s !== 'rest') { b.s = 'rest'; b.t = rnd(1.5, 5); }
+              else if (r < 0.5) { b.s = 'walk'; b.t = rnd(2, 6); if (Math.random() < 0.4) b.dir = -b.dir; }
+              else if (r < 0.88) { b.s = 'pick'; b.t = rnd(2, 5); }
+              else { b.s = 'flip'; b.t = 0.35; } // shoots backwards, tail first
+            }
+            if (b.s === 'walk') b.d += b.dir * 0.6 * dt;
+            if (b.s === 'flip') b.d -= b.dir * 6 * dt;
+            if (b.d < 0 || b.d > 35) { b.d = clamp(b.d, 0, 35); b.dir = b.d <= 0 ? 1 : -1; }
+            const p = P.at(b.d, b.off);
+            b.m.setLatLng(p.ll);
+            cls(b.m, { w: b.dir * p.east < 0, still: (b.s !== 'walk' && b.s !== 'flip') || !dt, pick: b.s === 'pick' && !!dt });
           }
         } });
       }

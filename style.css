@@ -530,4 +530,12 @@ textarea.textin { resize: vertical; min-height: 6em; }
 @keyframes breathe { to { transform: scale(1.04, 1.03); } }
 @keyframes chew { from { transform: rotate(-2deg); } to { transform: rotate(3deg) translateY(.3px); } }
 @keyframes scr { to { transform: rotate(-35deg); } }
+.crayfish svg { filter: drop-shadow(0 0 1px rgba(255,255,255,.8)); }
+.crayfish .ca { transform-origin: 15.5px 5.2px; animation: sway 1.6s ease-in-out infinite alternate; }
+.crayfish.c1 .ca { animation-delay: -.6s; } .crayfish.c2 .ca { animation-delay: -1.1s; }
+.crayfish:not(.still) .cl { animation: pleg .2s steps(2) infinite; }
+.crayfish .cc { transform-origin: 15px 6.6px; }
+.crayfish.pick .cc { animation: pick .3s ease-in-out infinite alternate; }
+@keyframes sway { from { transform: rotate(-10deg); } to { transform: rotate(8deg); } }
+@keyframes pick { to { transform: rotate(18deg); } }
 @media (prefers-reduced-motion: reduce) { .critter * { animation: none !important; } }
