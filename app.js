@@ -677,7 +677,7 @@
   }
   map.on('zoomend', () => { pinGroups(); chips(); tick(); });
 
-  // ---- the Foots Beach wombat: decoration only. Walks the beach line when it is in view and zoomed in;
+  // ---- the Foots Beach wombat: an unannounced easter egg. Walks the beach line when it is in view at zoom 16+;
   // not clickable, hidden from screen readers, stands still with reduced motion.
   {
     const beach = places.find(p => p.id === 'p3');
@@ -724,7 +724,7 @@
         requestAnimationFrame(step);
       };
       const show = () => {
-        if (map.getZoom() >= 15 && map.getBounds().intersects(box)) {
+        if (map.getZoom() >= 16 && map.getBounds().intersects(box)) {
           if (!map.hasLayer(wm)) {
             wm.addTo(map);
             if (reduceMotion.matches) { wm.setLatLng(at(len / 2)[0]); wm.getElement()?.classList.add('still'); }
@@ -1122,7 +1122,7 @@
   // Version: bump VERSION and RELEASED together with CACHE in sw.js (bundle.py checks they match).
   // WHATSNEW is shown once, in the "Updated" note, to people who had an older version. Leave it '' for no note.
   const VERSION = '0.16.15', RELEASED = '2027-01-02';
-  const WHATSNEW = 'A small wombat now patrols Foots Beach at San Remo. Zoom in to see it.';
+  const WHATSNEW = '';
   const CONTACT = 'canineadogwalkhere@proton.me'; // the app's email address
   const reportUrl = p => `mailto:${CONTACT}?subject=${encodeURIComponent('Dog Walk app: ' + (p ? p.name : 'problem'))}` +
     `&body=${encodeURIComponent(`What's wrong (what does the sign say?):\n\n\nPlace: ${p ? p.name + ' (' + p.id + ')' : ''}\nLink: ${location.href}`)}`;
