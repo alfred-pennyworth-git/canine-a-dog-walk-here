@@ -285,6 +285,8 @@ footer .signwins, #detail .signwins { margin: 1.2em 0 8px; font-size: 1rem; colo
 .ack p { margin: 0 0 10px; }
 .ack .flags { display: flex; justify-content: center; gap: 12px; margin: 0; }
 .ack .aflag { width: 48px; height: 24px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(127,127,127,.35); }
+:root[data-theme="dark"] .ack .aflag { background: #fff; padding: 4px; box-sizing: content-box; box-shadow: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ack .aflag { background: #fff; padding: 4px; box-sizing: content-box; box-shadow: none; } }
 .pledge { margin: 4px 0 14px; padding: 10px 12px; border-radius: 12px; background: var(--town-bg); border: 1.5px solid var(--town-line);
   color: var(--town-ink); font-weight: 800; line-height: 1.35; }
 
